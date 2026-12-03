@@ -42,7 +42,7 @@ Visitors switch modes: Hero CTA **Enter 3D Mythos** ↔ Mythos boot/end **2D Por
 - HUD panels = CanvasTexture holograms (`mkTex` / `tx` / `txProfile` / `txSkillCard` / `paintChronicle`) + shader `hp()`.
 - Asset load: queued (`_lq`), critical planet/airlock first → unlock Enter; heavy hull/wreck `late:1` after enter; beats 1–3 on enter/scroll (not all at boot).
 - Do **not** reuse identifier `_q` (already used for `?q=` quality). Load queue is `_lq`.
-- Default `CONFIG.quality:'dev'`; bloom/HDRI mainly for `#q=cinematic`.
+- Quality tiers: `performance` | `balanced` (default) | `cinematic` — boot picker + `?q=` + `sessionStorage` `mythos-quality`. Bloom/HDRI on balanced+; HDR in `public/3d/assets/hdri/`.
 
 ### Deploy size
 - Only ~17 allowlisted GLBs in `public/3d` (~60MB+). Never copy full Mythos `assets/` (~445MB).
@@ -63,6 +63,10 @@ Visitors switch modes: Hero CTA **Enter 3D Mythos** ↔ Mythos boot/end **2D Por
 5. Commit/push only when the user asks (unless they already asked in the same turn).
 
 ## Change log
+
+### 2026-12-03 — Mythos A–D: tiers, perf, IBL, bloom, shadows, cinematic
+- Boot **Performance / Balanced / Cinematic** + particle/DPR budgets; HDRI shipped to `public/3d/assets/hdri/`; balanced bloom/shadows/vignette/camera easing; sync script copies HDR.
+- Source: `index-mythos.html` · ship: `public/3d/index.html`, `scripts/sync-mythos-3d.mjs`.
 
 ### 2026-12-03 — Mythos 3D visual alignment with 2D archive
 - Boot + HUD palette (#2ec4d6 / warm accent), copy aligned with 2D Digital Archive; synced `public/3d/index.html` via `sync-mythos-3d.mjs` (source: `index-mythos.html`).

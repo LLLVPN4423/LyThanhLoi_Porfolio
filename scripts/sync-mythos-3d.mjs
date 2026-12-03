@@ -86,4 +86,12 @@ for (const rel of glbs) {
   copyFile(from, to);
   ok++;
 }
-console.log(`Synced HTML + ${ok}/${glbs.length} GLBs → public/3d`);
+const hdriRel = "hdri/industrial_sunset_puresky_1k.hdr";
+const hdriFrom = path.join(srcRoot, "assets", hdriRel);
+const hdriTo = path.join(dstRoot, "assets", hdriRel);
+if (fs.existsSync(hdriFrom)) {
+  copyFile(hdriFrom, hdriTo);
+} else {
+  console.warn("MISSING", hdriRel);
+}
+console.log(`Synced HTML + ${ok}/${glbs.length} GLBs + HDR → public/3d`);
