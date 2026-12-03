@@ -53,16 +53,24 @@ html = html.replaceAll(
   "https://ly-thanh-loi-porfolio.vercel.app/",
   "/"
 );
-if (!html.includes("['2D Portfolio','/']") && !html.includes('["2D Portfolio","/"]')) {
+html = html.replace(
+  "['2D Portfolio','/']",
+  "['2D Archive','/']",
+);
+if (!html.includes("['2D Archive','/']") && !html.includes('["2D Archive","/"]')) {
   html = html.replace(
     "['Facebook','https://www.facebook.com/ly.loi.235603']],",
-    "['Facebook','https://www.facebook.com/ly.loi.235603'],['2D Portfolio','/']],"
+    "['Facebook','https://www.facebook.com/ly.loi.235603'],['2D Archive','/']],"
   );
 }
-if (!html.includes("← 2D Portfolio")) {
+html = html.replace(
+  '<a href="/" style="color:var(--c)">← 2D Portfolio</a>',
+  '<a href="/" style="color:var(--c)">← 2D Digital Archive</a>',
+);
+if (!html.includes("← 2D Digital Archive") && !html.includes("← 2D Portfolio")) {
   html = html.replace(
     '<div><button id="b1" disabled>▶ Enter ship (audio)</button><button id="b2" disabled>Silent</button></div></div>',
-    '<div><button id="b1" disabled>▶ Enter ship (audio)</button><button id="b2" disabled>Silent</button></div><p style="margin-top:18px"><a href="/" style="color:var(--c)">← 2D Portfolio</a></p></div>'
+    '<div><button id="b1" disabled>▶ Enter ship (audio)</button><button id="b2" disabled>Silent</button></div><p style="margin-top:18px"><a href="/" style="color:var(--c)">← 2D Digital Archive</a></p></div>'
   );
 }
 fs.writeFileSync(path.join(dstRoot, "index.html"), html);

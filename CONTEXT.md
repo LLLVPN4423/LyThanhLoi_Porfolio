@@ -64,6 +64,9 @@ Visitors switch modes: Hero CTA **Enter 3D Mythos** ↔ Mythos boot/end **2D Por
 
 ## Change log
 
+### 2026-12-03 — Mythos 3D visual alignment with 2D archive
+- Boot + HUD palette (#2ec4d6 / warm accent), copy aligned with 2D Digital Archive; synced `public/3d/index.html` via `sync-mythos-3d.mjs` (source: `index-mythos.html`).
+
 ### 2026-12-03 — Add Study Desk agent prompt doc
 - `docs/study-workspace-agent-prompt.md` — product brief for future bilingual study workspace (separate repo).
 
