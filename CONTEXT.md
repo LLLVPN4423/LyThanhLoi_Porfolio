@@ -64,6 +64,9 @@ Visitors switch modes: Hero CTA **Enter 3D Mythos** ↔ Mythos boot/end **2D Por
 
 ## Change log
 
+### 2026-12-03 — Add Study Desk agent prompt doc
+- `docs/study-workspace-agent-prompt.md` — product brief for future bilingual study workspace (separate repo).
+
 ### 2026-12-03 — 2D premium visual pass (3D unchanged)
 - Editorial typography tokens, section headings, refined Hero manifest panel, nav/footer polish, softer project card gradients & ambient layer.
 - Paths: `src/app/globals.css`, `src/components/SectionHeading.tsx`, `Hero`, `Navigation`, `About`, `Skills`, `Projects`, `Timeline`, `Contact`, `Footer`, `AmbientSciFi`, `layout.tsx`.
