@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { profile } from "@/data/profile";
 import { Reveal } from "./Reveal";
+import { SectionHeading } from "./SectionHeading";
 import { SciFiPortal } from "./SciFiPortal";
 
 export type ContactChannel = "email" | "github" | "phone" | "facebook";
@@ -57,10 +58,10 @@ function cardClass(active: Channel, id: ContactChannel, accent: Accent) {
   const on = active === id;
   const border =
     accent === "cyan"
-      ? "border-cyan-glow shadow-[0_0_24px_-4px_rgba(34,211,238,0.5)]"
+      ? "border-cyan-glow shadow-[0_0_20px_-8px_rgba(46,196,214,0.4)]"
       : accent === "violet"
-        ? "border-violet-glow shadow-[0_0_24px_-4px_rgba(167,139,250,0.5)]"
-        : "border-emerald-400 shadow-[0_0_24px_-4px_rgba(52,211,153,0.45)]";
+        ? "border-violet-glow shadow-[0_0_20px_-8px_rgba(159,143,212,0.35)]"
+        : "border-emerald-400 shadow-[0_0_20px_-8px_rgba(52,211,153,0.35)]";
   const hover =
     accent === "cyan"
       ? "hover:border-cyan-glow/35"
@@ -103,18 +104,15 @@ export function Contact() {
   }, [count]);
 
   return (
-    <section id="contact" className="scroll-mt-24 border-t border-panel-border py-20">
+    <section id="contact" className="scroll-mt-24 border-t border-panel-border py-24">
       <div className="mx-auto max-w-6xl px-4 md:px-6">
         <Reveal>
-          <p className="font-[family-name:var(--font-mono)] text-xs tracking-widest text-violet-glow/80 uppercase">
-            The Portal
-          </p>
-          <h2 className="mt-2 font-[family-name:var(--font-display)] text-3xl md:text-4xl">
-            Connect
-          </h2>
-          <p className="mt-3 max-w-xl text-sm text-text-muted">
-            Open a channel for collaboration, internships, or project discussions.
-          </p>
+          <SectionHeading
+            eyebrow="The portal"
+            title="Connect"
+            lead="Open a channel for collaboration, internships, or project discussions."
+            accent="violet"
+          />
         </Reveal>
 
         <Reveal delayMs={120}>

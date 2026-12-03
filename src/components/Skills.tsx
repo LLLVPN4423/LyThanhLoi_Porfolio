@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { skillGroups } from "@/data/skills";
 import { HudSkillCard } from "./HudSkillCard";
 import { Reveal } from "./Reveal";
+import { SectionHeading } from "./SectionHeading";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 
 const CAPSULE_VIDEO = "/assets/videos/capsule-csc7x.mp4";
@@ -73,19 +74,15 @@ export function Skills() {
   }, [capsuleLive, reduced, pairCount]);
 
   return (
-    <section id="skills" className="scroll-mt-24 border-t border-panel-border py-20">
+    <section id="skills" className="scroll-mt-24 border-t border-panel-border py-24">
       <div className="mx-auto max-w-7xl px-4 md:px-6">
         <div className="skills-section-intro relative z-10">
           <Reveal>
-            <p className="font-[family-name:var(--font-mono)] text-xs tracking-widest text-cyan-glow/80 uppercase">
-              Technical Abilities
-            </p>
-            <h2 className="mt-2 font-[family-name:var(--font-display)] text-3xl md:text-4xl">
-              Skill Modules
-            </h2>
-            <p className="mt-3 max-w-2xl text-sm text-text-muted">
-              Verified skills from my profile — capsule sync, modules deploy to both wings.
-            </p>
+            <SectionHeading
+              eyebrow="Technical abilities"
+              title="Skill modules"
+              lead="Verified skills from my profile — capsule sync, modules deploy to both wings."
+            />
           </Reveal>
         </div>
 

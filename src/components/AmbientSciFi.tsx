@@ -3,7 +3,7 @@
 /** Subtle site-wide neon + overgrown garden atmosphere (parallax layers) */
 export function AmbientSciFi() {
   return (
-    <div className="ambient-scifi pointer-events-none fixed inset-0 z-0 overflow-hidden" aria-hidden>
+    <div className="ambient-scifi pointer-events-none fixed inset-0 z-0 overflow-hidden opacity-70" aria-hidden>
       <div className="ambient-parallax-slow absolute inset-0">
         <div className="neon-strip neon-strip-a" />
         <div className="neon-strip neon-strip-b" />

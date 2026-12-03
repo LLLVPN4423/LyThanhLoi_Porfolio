@@ -3,6 +3,7 @@
 import { useCallback, useId, useState } from "react";
 import { timeline, type TimelineEntry } from "@/data/timeline";
 import { Reveal } from "./Reveal";
+import { SectionHeading } from "./SectionHeading";
 
 const kindLabel = {
   education: "Academy",
@@ -40,15 +41,14 @@ export function Timeline() {
   );
 
   return (
-    <section id="timeline" className="scroll-mt-24 border-t border-panel-border py-20">
+    <section id="timeline" className="scroll-mt-24 border-t border-panel-border py-24">
       <div className="mx-auto max-w-6xl px-4 md:px-6">
         <Reveal>
-          <p className="font-[family-name:var(--font-mono)] text-xs tracking-widest text-cyan-glow/80 uppercase">
-            Experience & Timeline
-          </p>
-          <h2 className="mt-2 font-[family-name:var(--font-display)] text-3xl md:text-4xl">
-            Chronicle
-          </h2>
+          <SectionHeading
+            eyebrow="Experience & timeline"
+            title="Chronicle"
+            lead="Education, field work, and milestones — select an entry to read the full record."
+          />
         </Reveal>
 
         <div

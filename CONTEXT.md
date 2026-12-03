@@ -64,6 +64,10 @@ Visitors switch modes: Hero CTA **Enter 3D Mythos** ↔ Mythos boot/end **2D Por
 
 ## Change log
 
+### 2026-12-03 — 2D premium visual pass (3D unchanged)
+- Editorial typography tokens, section headings, refined Hero manifest panel, nav/footer polish, softer project card gradients & ambient layer.
+- Paths: `src/app/globals.css`, `src/components/SectionHeading.tsx`, `Hero`, `Navigation`, `About`, `Skills`, `Projects`, `Timeline`, `Contact`, `Footer`, `AmbientSciFi`, `layout.tsx`.
+
 ### 2026-11-05 — Add agent CONTEXT + always-on Cursor rule
 - Added `CONTEXT.md` (project brief + map + constraints + this log).
 - Added `.cursor/rules/project-context.mdc` (`alwaysApply: true`) so agents must read/update this file.

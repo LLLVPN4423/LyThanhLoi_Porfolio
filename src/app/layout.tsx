@@ -26,12 +26,13 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Ly Thanh Loi — Fantasy × Tech Portfolio",
+  title: "Ly Thanh Loi — Digital Archive",
   description:
-    "Personal portfolio of Ly Thanh Loi — IT student at HUTECH, backend & cross-platform development, AI integration, and verified project archive.",
+    "Portfolio of Ly Thanh Loi — HUTECH IT (Vietnam–Japan Institute). Backend, cross-platform apps, AI integration, and verified project archive.",
   openGraph: {
     title: "Ly Thanh Loi — Digital Archive",
-    description: "Fantasy × Tech personal portfolio and project showcase.",
+    description:
+      "Fantasy × tech portfolio: profile, skills, projects, timeline, and immersive 3D Mythos experience.",
   },
 };
 

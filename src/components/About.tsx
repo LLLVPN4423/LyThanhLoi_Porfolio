@@ -2,6 +2,7 @@ import Link from "next/link";
 import { personalDossiers } from "@/data/personalDossiers";
 import { profile } from "@/data/profile";
 import { Reveal } from "./Reveal";
+import { SectionHeading } from "./SectionHeading";
 
 const attributes = [
   { label: "Identity", value: profile.nameDisplay },
@@ -14,20 +15,20 @@ const attributes = [
 
 export function About() {
   return (
-    <section id="about" className="scroll-mt-24 border-t border-panel-border py-20">
+    <section id="about" className="scroll-mt-24 border-t border-panel-border py-24">
       <div className="mx-auto max-w-6xl px-4 md:px-6">
         <Reveal>
-          <p className="font-[family-name:var(--font-mono)] text-xs tracking-widest text-violet-glow/80 uppercase">
-            Character Profile
-          </p>
-          <h2 className="mt-2 font-[family-name:var(--font-display)] text-3xl md:text-4xl">
-            About Me
-          </h2>
+          <SectionHeading
+            eyebrow="Character profile"
+            title="About Me"
+            lead="Background, working style, and interests — drawn from my CV and dossiers."
+            accent="violet"
+          />
         </Reveal>
 
-        <div className="mt-10 grid gap-8 md:grid-cols-2">
+        <div className="mt-12 grid gap-8 md:grid-cols-2">
           <Reveal delayMs={100}>
-            <div className="rounded-xl border border-panel-border bg-panel/50 p-6">
+            <div className="surface-panel p-6 md:p-7">
               <h3 className="font-[family-name:var(--font-mono)] text-xs text-cyan-glow uppercase">
                 Summary
               </h3>
@@ -46,7 +47,7 @@ export function About() {
 
           <Reveal delayMs={180}>
             <div className="flex flex-col gap-6">
-              <div className="rounded-xl border border-panel-border bg-void-elevated p-6">
+              <div className="surface-panel surface-panel--elevated p-6 md:p-7">
                 <h3 className="font-[family-name:var(--font-mono)] text-xs text-cyan-glow uppercase">
                   Attributes
                 </h3>
