@@ -286,6 +286,36 @@ export const projects: Project[] = [
     glyph: "☑",
   },
   {
+    id: "aura-player",
+    name: "Aura — Hi-Fi Web Player",
+    shortDescription:
+      "Premium minimalist Hi-Fi web music player (PWA): Pure mode, LUFS, gapless, headphone EQ, Lab analysis; local yt-dlp + Cobalt.",
+    purpose:
+      "Listening-first browser player (artwork-forward UI) with clean signal path options, queue/studio tools, and optional YouTube/Cobalt ingest — no npm/Vite build for local serve.",
+    features: [
+      "Pure / Direct path (EQ, crossfeed, loudness, limiter off)",
+      "Headphone EQ presets, 10-band EQ + tones, Bauer crossfeed",
+      "Crossfade / gapless dual-audio, LUFS loudness (~−14), soft limiter",
+      "ID3 tags & quality badge; sleep, favorites, Media Session",
+      "Queue DnD + playlist JSON; Lab: peak/RMS/true peak, BPM, LUFS, DR, waveform",
+      "YouTube via local yt-dlp; Cobalt for GitHub Pages; drag-drop many codecs",
+    ],
+    technologies: [
+      "Vanilla JS (ES modules)",
+      "PWA",
+      "Web Audio",
+      "GitHub Pages",
+      "yt-dlp (local)",
+      "Cobalt",
+    ],
+    role: "Sole developer",
+    repositoryUrl: "https://github.com/LLLVPN4423/aura-player",
+    demoUrl: "https://lllvpn4423.github.io/aura-player/",
+    demoVerified: true,
+    accent: "amber",
+    glyph: "◎",
+  },
+  {
     id: "music-player",
     name: "Music Player (Desktop)",
     shortDescription:

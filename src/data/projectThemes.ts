@@ -73,6 +73,13 @@ export const projectThemes: Record<Project["id"], ProjectTheme> = {
     tag: "bg-panel text-cyan-glow border-panel-border",
     scan: "from-cyan-glow/15",
   },
+  "aura-player": {
+    label: "AURA HI-FI / WEB PWA",
+    frame: "border-amber-400/40 shadow-[0_0_24px_-8px_rgba(251,191,36,0.35)]",
+    corner: "before:border-amber-400/50",
+    tag: "bg-amber-400/10 text-amber-300 border-amber-400/30",
+    scan: "from-amber-400/20",
+  },
   "music-player": {
     label: "AUDIO VAULT / DESKTOP RX",
     frame: "border-violet-glow/35 shadow-[4px_4px_0_0_rgba(167,139,250,0.15)]",

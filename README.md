@@ -76,6 +76,7 @@ Deploying via **Vercel** or **GitHub Actions** (Linux) is unaffected.
 | Trang Tran Hair Salon — Website | https://trangtran-hair.pages.dev |
 | Study Desk | https://study-desk-livid.vercel.app |
 | PT Desk (PT Coach) | https://pt-coach-webapp.vercel.app |
+| Aura — Hi-Fi Web Player | https://lllvpn4423.github.io/aura-player/ |
 
 ## Repository
 
