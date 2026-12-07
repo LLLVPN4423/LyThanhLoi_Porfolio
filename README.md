@@ -72,7 +72,7 @@ Deploying via **Vercel** or **GitHub Actions** (Linux) is unaffected.
 | Project | URL |
 |--------|-----|
 | AWS Internship Report Site | https://LLLVPN4423.github.io/aws-internship-report-site/ |
-| Bé Aiko Tarot (Pet Tarot) | https://pet-tarot-rose.vercel.app |
+| Celestial Cat Tarot (Pet Tarot) | https://pet-tarot-rose.vercel.app |
 | Trang Tran Hair Salon — Website | https://trangtran-hair.pages.dev |
 | Study Desk | https://study-desk-livid.vercel.app |
 | PT Desk (PT Coach) | https://pt-coach-webapp.vercel.app |

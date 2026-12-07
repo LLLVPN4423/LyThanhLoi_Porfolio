@@ -64,6 +64,9 @@ Visitors switch modes: Hero CTA **Enter 3D Mythos** ↔ Mythos boot/end **2D Por
 
 ## Change log
 
+### 2026-12-08 — Sync project archive copy with live repo READMEs
+- Updated `src/data/projects.ts` + themes + Mythos CONFIG for Celestial Cat (72), Study Desk JP/EN/ZH+Culture, PT Desk, Trang Tran Web ops, client portfolios, AWS report; synced `public/3d`.
+
 ### 2026-12-08 — Portfolio README + GitHub About refresh
 - Updated `README.md` (2D + Mythos) and GitHub About/topics for this repo; also READMEs/About for client portfolios `MaiYenVy_Portfolio`, `porfolio_Tran_Dan_Dan`, `Trang_Tran_Porfolio`.
 
