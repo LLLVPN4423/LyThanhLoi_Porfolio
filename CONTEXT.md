@@ -64,6 +64,9 @@ Visitors switch modes: Hero CTA **Enter 3D Mythos** ↔ Mythos boot/end **2D Por
 
 ## Change log
 
+### 2026-12-08 — Portfolio README + GitHub About refresh
+- Updated `README.md` (2D + Mythos) and GitHub About/topics for this repo; also READMEs/About for client portfolios `MaiYenVy_Portfolio`, `porfolio_Tran_Dan_Dan`, `Trang_Tran_Porfolio`.
+
 ### 2026-12-03 — Mythos A–D: tiers, perf, IBL, bloom, shadows, cinematic
 - Boot **Performance / Balanced / Cinematic** + particle/DPR budgets; HDRI shipped to `public/3d/assets/hdri/`; balanced bloom/shadows/vignette/camera easing; sync script copies HDR.
 - Source: `index-mythos.html` · ship: `public/3d/index.html`, `scripts/sync-mythos-3d.mjs`.
