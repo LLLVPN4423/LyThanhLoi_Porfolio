@@ -108,16 +108,22 @@ export function ProjectDetailView({ project, onBack }: Props) {
         </section>
 
         <div className="flex flex-wrap gap-3 pt-2">
-          <a
-            href={project.repositoryUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="rounded-lg bg-panel px-4 py-2 text-sm text-cyan-glow hover:bg-panel/80"
-          >
-            {project.sourceRepos?.length
-              ? "Source — Mai Yen Vy"
-              : "View Source (GitHub)"}
-          </a>
+          {project.repositoryUrl ? (
+            <a
+              href={project.repositoryUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-lg bg-panel px-4 py-2 text-sm text-cyan-glow hover:bg-panel/80"
+            >
+              {project.sourceRepos?.length
+                ? "Source — Mai Yen Vy"
+                : "View Source (GitHub)"}
+            </a>
+          ) : project.status ? (
+            <span className="rounded-lg border border-panel-border px-4 py-2 text-sm text-text-muted">
+              {project.status}
+            </span>
+          ) : null}
           {project.sourceRepos?.map((repo) => (
             <a
               key={repo.url}

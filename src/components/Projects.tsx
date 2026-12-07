@@ -87,15 +87,21 @@ function ProjectListCard({
         </div>
       </button>
       <div className="relative flex gap-2 border-t border-panel-border/80 px-5 py-3">
-        <a
-          href={project.repositoryUrl}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-xs text-cyan-glow hover:underline"
-          onClick={(e) => e.stopPropagation()}
-        >
-          GitHub
-        </a>
+        {project.repositoryUrl ? (
+          <a
+            href={project.repositoryUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-xs text-cyan-glow hover:underline"
+            onClick={(e) => e.stopPropagation()}
+          >
+            GitHub
+          </a>
+        ) : project.status ? (
+          <span className="text-xs text-text-muted" onClick={(e) => e.stopPropagation()}>
+            {project.status}
+          </span>
+        ) : null}
         {project.liveDemos?.length ? (
           <span
             className="text-xs text-emerald-400/90"

@@ -73,6 +73,20 @@ export const projectThemes: Record<Project["id"], ProjectTheme> = {
     tag: "bg-panel text-cyan-glow border-panel-border",
     scan: "from-cyan-glow/15",
   },
+  "jarvis-gesture": {
+    label: "JARVIS SCOUTER / GESTURE + VOICE",
+    frame: "border-cyan-glow/45 shadow-[0_0_26px_-8px_rgba(46,196,214,0.4)]",
+    corner: "before:border-cyan-glow/60",
+    tag: "bg-cyan-glow/12 text-cyan-glow border-cyan-glow/35",
+    scan: "from-cyan-glow/22",
+  },
+  "ai-research-studio": {
+    label: "RESEARCH LAB / LOCAL RAG",
+    frame: "border-violet-glow/40 shadow-[inset_0_0_28px_rgba(159,143,212,0.1)]",
+    corner: "before:border-violet-glow/55",
+    tag: "bg-violet-glow/12 text-violet-glow border-violet-glow/30",
+    scan: "from-violet-glow/20",
+  },
   "aura-player": {
     label: "AURA HI-FI / WEB PWA",
     frame: "border-amber-400/40 shadow-[0_0_24px_-8px_rgba(251,191,36,0.35)]",

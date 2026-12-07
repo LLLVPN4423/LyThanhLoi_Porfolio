@@ -9,7 +9,8 @@ export type Project = {
   technologies: string[];
   status?: string;
   role?: string;
-  repositoryUrl: string;
+  /** Omit when the project is local-only / not on public GitHub yet. */
+  repositoryUrl?: string;
   sourceRepos?: ProjectLink[];
   demoUrl?: string;
   demoVerified?: boolean;
@@ -284,6 +285,62 @@ export const projects: Project[] = [
     repositoryUrl: "https://github.com/LLLVPN4423/TaskManager",
     accent: "cyan",
     glyph: "☑",
+  },
+  {
+    id: "jarvis-gesture",
+    name: "J.A.R.V.I.S. Neural Touchpad",
+    shortDescription:
+      "Hand-tracking desktop companion for ESP32 JARVIS Scouter / smart glass — 3D joint biomechanics, One-Euro smoothing, and JOHN offline voice (sherpa-onnx).",
+    purpose:
+      "Smooth desktop testing of gesture + voice before porting to ESP32 HUD: MediaPipe hands, gesture UDP packets, and offline VAD/KWS/ASR/TTS with run profiles (full / lite / embedded_sim).",
+    features: [
+      "Profiles: desktop_full, desktop_lite, embedded_sim (UDP gesture broadcast)",
+      "3D joint-angle biomechanics + One-Euro smoothing; idle throttle & inference thread",
+      "Desktop control / piano modes; ESP32 Scouter HUD protocol (JSON over UDP)",
+      "JOHN voice: Silero VAD + KWS (john/jarvis) + multi ASR backends + Supertonic TTS",
+      "ASR options: VietNote streaming, zipformer VI, Whisper, Moonshine, and more",
+      "Firmware path for Arduino SSD1306 scouter; packet sniffer tools",
+    ],
+    technologies: [
+      "Python",
+      "MediaPipe",
+      "sherpa-onnx",
+      "ESP32 / Arduino",
+      "UDP JSON HUD",
+      "OpenCV",
+    ],
+    role: "Sole developer",
+    status: "Local R&D (not on public GitHub yet)",
+    accent: "cyan",
+    glyph: "⬡",
+  },
+  {
+    id: "ai-research-studio",
+    name: "AI Research Studio",
+    shortDescription:
+      "Local-first research workspace: projects, documents, literature matrix, notes/tasks, methodology, citations, and a grounded assistant.",
+    purpose:
+      "Run private research on your PC — upload papers, discover literature (OpenAlex / Crossref / arXiv), manage notes and citations, with retrieval-first answers and optional Ollama / OpenAI-compatible LLM.",
+    features: [
+      "Projects with archive / overview; EN/VI UI, light/dark theme, in-app Guide",
+      "Document upload (PDF, DOCX, TXT, MD, CSV, XLSX) + extraction + FTS5 search",
+      "Literature CRUD; CSV/RIS/BibTeX import & export; Discover + DOI enrich",
+      "Notes, tasks, research questions, methodology; APA-like citations",
+      "Assistant: evidence retrieval by default; optional grounded LLM with [Sn] cites",
+      "One-click Windows launchers; data stays under local data/ (share zip without secrets)",
+    ],
+    technologies: [
+      "Python 3.12 / FastAPI",
+      "Next.js",
+      "SQLite FTS5",
+      "PyMuPDF",
+      "Ollama (optional)",
+      "OpenAlex / Crossref / arXiv",
+    ],
+    role: "Sole developer",
+    status: "Local-first MVP (not on public GitHub yet)",
+    accent: "violet",
+    glyph: "◈",
   },
   {
     id: "aura-player",

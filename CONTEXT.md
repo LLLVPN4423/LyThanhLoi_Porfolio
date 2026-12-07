@@ -64,6 +64,9 @@ Visitors switch modes: Hero CTA **Enter 3D Mythos** ↔ Mythos boot/end **2D Por
 
 ## Change log
 
+### 2026-12-08 — Add local R&D: JARVIS Neural Touchpad + AI Research Studio
+- Projects from local folders (`JARVIS_Gesture_Desktop`, `AI Research Studio`); optional `repositoryUrl`; Mythos entries without public links.
+
 ### 2026-12-08 — Add Aura Hi-Fi web player to project archive
 - New project `aura-player` in `src/data/projects.ts` + theme + Mythos CONFIG / `public/3d`; live https://lllvpn4423.github.io/aura-player/
 
