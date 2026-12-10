@@ -1,183 +1,214 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { projects, type Project } from "@/data/projects";
 import { projectThemes } from "@/data/projectThemes";
+import type { VaultState } from "@/three/scenes/vault";
+import { DimensionStage } from "./DimensionStage";
+import { MythosEnvironment } from "./mythos/MythosEnvironment";
+import { PedestalNiche } from "./mythos/structures";
 import { ProjectDetailView } from "./ProjectDetailPanel";
 import { Reveal } from "./Reveal";
-import { SectionHeading } from "./SectionHeading";
 
-function activate(project: Project, setActiveId: (id: string) => void) {
-  setActiveId(project.id);
+const loadVault = () => import("@/three/scenes/vault");
+
+type VaultTier = "featured" | "archive" | "lab";
+
+function vaultOf(p: Project): VaultTier {
+  return p.vault ?? "archive";
 }
 
-function ProjectListCard({
-  project,
-  compact,
-  isActive,
-  onActivate,
-}: {
-  project: Project;
-  compact: boolean;
-  isActive: boolean;
-  onActivate: () => void;
-}) {
-  const theme = projectThemes[project.id];
+const featured = projects.filter((p) => vaultOf(p) === "featured");
+const archive = projects.filter((p) => vaultOf(p) === "archive");
+const lab = projects.filter((p) => vaultOf(p) === "lab");
 
-  if (compact) {
-    return (
-      <button
-        type="button"
-        onClick={onActivate}
-        className={`project-list-compact group relative w-full overflow-hidden rounded-lg border bg-panel/40 p-3 text-left transition-all duration-400 ease-out ${
-          isActive
-            ? "border-cyan-glow/50 bg-panel/70 shadow-[0_0_20px_-6px_rgba(34,211,238,0.35)]"
-            : "border-panel-border hover:border-cyan-glow/25"
-        }`}
-      >
-        <div className="flex items-center gap-3">
-          <span className="text-xl opacity-90" aria-hidden>
-            {project.glyph}
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-text-primary">{project.name}</p>
-            <p className="truncate font-[family-name:var(--font-mono)] text-[9px] uppercase tracking-wide text-text-muted">
-              {theme.label}
-            </p>
-          </div>
-        </div>
-      </button>
-    );
-  }
+const vaultItems = featured.map((p) => ({
+  name: p.name,
+  glyph: p.glyph,
+  accent: p.accent,
+  tech: p.technologies,
+}));
 
-  return (
-    <article
-      className={`project-theme-card group relative overflow-hidden rounded-xl border bg-panel/30 transition-all duration-500 ease-out hover:scale-[1.01] ${theme.frame} ${isActive ? "ring-1 ring-cyan-glow/40" : ""}`}
-    >
-      <div
-        className={`pointer-events-none absolute inset-0 bg-gradient-to-br ${theme.scan} to-transparent opacity-35`}
-        aria-hidden
-      />
-      <div className="pointer-events-none absolute inset-0 opacity-[0.03] scanline-overlay" aria-hidden />
-
-      <button
-        type="button"
-        onClick={onActivate}
-        className="relative w-full p-5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-glow"
-      >
-        <p className="font-[family-name:var(--font-mono)] text-[9px] tracking-widest text-text-muted uppercase">
-          {theme.label}
-        </p>
-        <div className="mt-3 flex items-start justify-between gap-3">
-          <span className="text-3xl" aria-hidden>
-            {project.glyph}
-          </span>
-          <span className="font-[family-name:var(--font-mono)] text-[10px] text-text-muted uppercase">
-            Open record
-          </span>
-        </div>
-        <h3 className="mt-4 text-lg font-medium">{project.name}</h3>
-        <p className="mt-2 line-clamp-2 text-sm text-text-muted">{project.shortDescription}</p>
-        <div className="mt-4 flex flex-wrap gap-1.5">
-          {project.technologies.slice(0, 4).map((t) => (
-            <span key={t} className={`rounded border px-2 py-0.5 text-[10px] ${theme.tag}`}>
-              {t}
-            </span>
-          ))}
-        </div>
-      </button>
-      <div className="relative flex gap-2 border-t border-panel-border/80 px-5 py-3">
-        {project.repositoryUrl ? (
-          <a
-            href={project.repositoryUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-xs text-cyan-glow hover:underline"
-            onClick={(e) => e.stopPropagation()}
-          >
-            GitHub
-          </a>
-        ) : project.status ? (
-          <span className="text-xs text-text-muted" onClick={(e) => e.stopPropagation()}>
-            {project.status}
-          </span>
-        ) : null}
-        {project.liveDemos?.length ? (
-          <span
-            className="text-xs text-emerald-400/90"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {project.liveDemos.length} live sites
-          </span>
-        ) : project.demoUrl ? (
-          <a
-            href={project.demoUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-xs text-emerald-400/90 hover:underline"
-            onClick={(e) => e.stopPropagation()}
-          >
-            Live Demo
-          </a>
-        ) : null}
-      </div>
-    </article>
-  );
+function linkCount(p: Project) {
+  return (p.repositoryUrl ? 1 : 0) + (p.sourceRepos?.length ?? 0) + (p.liveDemos?.length ?? (p.demoUrl ? 1 : 0));
 }
 
 export function Projects() {
   const [activeId, setActiveId] = useState<string | null>(null);
-  const split = activeId !== null;
-  const activeProject = projects.find((p) => p.id === activeId) ?? null;
+  const [filter, setFilter] = useState<"all" | VaultTier>("all");
+  const [focus, setFocus] = useState(0);
+  const active = projects.find((p) => p.id === activeId) ?? null;
 
-  const clearSplit = useCallback(() => setActiveId(null), []);
+  const clear = useCallback(() => setActiveId(null), []);
 
   useEffect(() => {
-    if (!split) return;
+    if (!activeId) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") clearSplit();
+      if (e.key === "Escape") clear();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [split, clearSplit]);
+  }, [activeId, clear]);
+
+  const activeFeatured = active ? featured.findIndex((p) => p.id === active.id) : -1;
+  const plinthFocus = activeFeatured >= 0 ? activeFeatured : focus;
+  const onPlinth = featured[plinthFocus];
+
+  const state = useMemo<VaultState>(
+    () => ({ focus: plinthFocus, items: vaultItems, open: activeFeatured >= 0 }),
+    [plinthFocus, activeFeatured],
+  );
+
+  const showF = filter === "all" || filter === "featured";
+  const showA = filter === "all" || filter === "archive";
+  const showL = filter === "all" || filter === "lab";
+  const catalogDetail = active && activeFeatured < 0 ? active : null;
 
   return (
-    <section id="projects" className="scroll-mt-24 border-t border-panel-border py-24">
-      <div className="mx-auto max-w-6xl px-4 md:px-6">
-        <Reveal>
-          <SectionHeading
-            eyebrow="Project archive"
-            title="Verified artifacts"
-            lead="Projects sourced from my CV and public GitHub repositories — each links to the original repo."
-            accent="violet"
-          />
-        </Reveal>
+    <MythosEnvironment realm="vault" id="projects">
+      <div className="vt">
+        <header className="vt-head text-on-scene">
+          <Reveal>
+            <p className="compose-kicker">03 · Celestial Library</p>
+            <h2 className="vt-title">Artifact Vault</h2>
+          </Reveal>
+          <Reveal delayMs={80}>
+            <p className="vt-lede">
+              {featured.length} featured artifacts on the exhibition plinth, {archive.length} archived
+              works and {lab.length} lab experiments. Every record opens real source and live links
+              where they exist.
+            </p>
+          </Reveal>
+        </header>
 
-        <div className={`project-archive-stage mt-10 ${split ? "is-split" : ""}`}>
-          <div className={`project-archive-list ${split ? "is-split" : "is-grid"}`}>
-            {projects.map((project, i) => (
-              <div
-                key={project.id}
-                className={split ? "" : ""}
-                style={split ? undefined : { animationDelay: `${i * 40}ms` }}
+        <div className="vt-filters" role="tablist" aria-label="Vault filters">
+          {(
+            [
+              ["all", "All", projects.length],
+              ["featured", "Featured", featured.length],
+              ["archive", "Archive", archive.length],
+              ["lab", "Lab", lab.length],
+            ] as const
+          ).map(([id, label, count]) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-selected={filter === id}
+              onClick={() => {
+                setFilter(id);
+                setActiveId(null);
+              }}
+            >
+              {label}
+              <sup>{count}</sup>
+            </button>
+          ))}
+        </div>
+
+        {showF ? (
+          <div className="vt-exhibit">
+            <div className="vt-plinth">
+              <DimensionStage<VaultState>
+                className="vt-stage"
+                load={loadVault}
+                state={state}
+                draggable
+                label={`Exhibition plinth showing the ${onPlinth.name} artifact with its technology band.`}
+                fallback={
+                  <div className="vt-fallback">
+                    <span aria-hidden>{onPlinth.glyph}</span>
+                    <PedestalNiche className="vt-fallback-pedestal" />
+                  </div>
+                }
               >
-                <ProjectListCard
-                  project={project}
-                  compact={split}
-                  isActive={activeId === project.id}
-                  onActivate={() => activate(project, setActiveId)}
-                />
+                <button
+                  type="button"
+                  data-anchor="0"
+                  className="vt-artifact-hit"
+                  aria-label={`Open record: ${onPlinth.name}`}
+                  onClick={() => setActiveId(onPlinth.id)}
+                >
+                  <span>Open record</span>
+                </button>
+              </DimensionStage>
+              <div className="vt-plaque">
+                <span>
+                  Artifact {String(plinthFocus + 1).padStart(2, "0")} / {String(featured.length).padStart(2, "0")}
+                </span>
+                <strong>{onPlinth.name}</strong>
+                <span>{projectThemes[onPlinth.id]?.label}</span>
               </div>
-            ))}
-          </div>
+              <p className="dim-hint vt-hint">Point at a label to place it on the plinth · drag to turn · select the artifact to open</p>
+            </div>
 
-          <div className={`project-archive-detail ${split && activeProject ? "is-visible" : ""}`}>
-            {activeProject ? (
-              <ProjectDetailView project={activeProject} onBack={clearSplit} />
+            <div className="vt-side">
+              {active && activeFeatured >= 0 ? (
+                <ProjectDetailView project={active} onBack={clear} />
+              ) : (
+                <ol className="vt-labels">
+                  {featured.map((p, i) => (
+                    <li key={p.id}>
+                      <button
+                        type="button"
+                        className={i === plinthFocus ? "is-on" : ""}
+                        onMouseEnter={() => setFocus(i)}
+                        onFocus={() => setFocus(i)}
+                        onClick={() => setActiveId(p.id)}
+                      >
+                        <span className="vt-no">{String(i + 1).padStart(2, "0")}</span>
+                        <span className="vt-name">
+                          <span aria-hidden>{p.glyph}</span> {p.name}
+                        </span>
+                        <span className="vt-blurb">{p.purpose || p.shortDescription}</span>
+                        <span className="vt-meta">
+                          {p.technologies.slice(0, 3).join(" · ")}
+                          <em>{linkCount(p) ? `${linkCount(p)} link${linkCount(p) > 1 ? "s" : ""}` : p.status ?? "record"}</em>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              )}
+            </div>
+          </div>
+        ) : null}
+
+        {catalogDetail ? (
+          <div className="vt-catalog-detail">
+            <ProjectDetailView project={catalogDetail} onBack={clear} />
+          </div>
+        ) : (
+          <div className="vt-catalogs">
+            {showA ? (
+              <section className="vt-catalog">
+                <p className="dim-hint">Archive catalog</p>
+                {archive.map((p) => (
+                  <button key={p.id} type="button" onClick={() => setActiveId(p.id)}>
+                    <span>
+                      {p.glyph} {p.name}
+                    </span>
+                    <span className="meta">{p.technologies.slice(0, 3).join(" · ")}</span>
+                  </button>
+                ))}
+              </section>
+            ) : null}
+            {showL ? (
+              <section className="vt-catalog is-lab">
+                <p className="dim-hint">Experimental lab</p>
+                {lab.map((p) => (
+                  <button key={p.id} type="button" onClick={() => setActiveId(p.id)}>
+                    <span>
+                      {p.glyph} {p.name}
+                    </span>
+                    <span className="meta">{p.status ?? "lab"}</span>
+                  </button>
+                ))}
+              </section>
             ) : null}
           </div>
-        </div>
+        )}
       </div>
-    </section>
+    </MythosEnvironment>
   );
 }

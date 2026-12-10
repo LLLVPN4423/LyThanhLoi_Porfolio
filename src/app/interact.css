@@ -1,0 +1,213 @@
+/* MYTHOS — interaction states (functional, not decorative-only) */
+
+.ix-portal-hit {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  transform: translate(-50%, -50%);
+  width: min(42vw, 280px);
+  height: min(42vw, 280px);
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--color-cyan-glow) 45%, transparent);
+  background: radial-gradient(
+    circle,
+    color-mix(in srgb, var(--color-cyan-glow) 18%, transparent),
+    transparent 70%
+  );
+  cursor: pointer;
+  z-index: 4;
+  transition: border-color 0.25s ease, box-shadow 0.25s ease, transform 0.25s ease;
+}
+
+.ix-portal-hit:hover,
+.ix-portal-hit:focus-visible {
+  border-color: var(--color-accent-warm);
+  box-shadow: 0 0 40px color-mix(in srgb, var(--color-cyan-glow) 35%, transparent);
+  outline: none;
+}
+
+.ix-portal-hit.is-armed {
+  border-color: var(--color-accent-warm);
+  box-shadow: 0 0 60px color-mix(in srgb, var(--color-accent-warm) 40%, transparent);
+  animation: ix-pulse 1.8s ease-in-out infinite;
+}
+
+.ix-portal-hit .ix-portal-label {
+  position: absolute;
+  left: 50%;
+  bottom: 12%;
+  transform: translateX(-50%);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+}
+
+@keyframes ix-pulse {
+  0%, 100% { box-shadow: 0 0 28px color-mix(in srgb, var(--color-cyan-glow) 25%, transparent); }
+  50% { box-shadow: 0 0 55px color-mix(in srgb, var(--color-accent-warm) 45%, transparent); }
+}
+
+.struct-gateway.is-entered .struct-gateway-arch {
+  filter: brightness(1.08) saturate(1.1);
+}
+
+.struct-gateway-tilt {
+  transition: transform 0.15s ease-out;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ix-portal-hit.is-armed { animation: none; }
+  .struct-gateway-tilt { transition: none; }
+}
+
+/* Identity expandable seals */
+.ix-seal {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-silver) 18%, transparent);
+  padding: 0.9rem 0;
+  cursor: pointer;
+  color: inherit;
+}
+
+.ix-seal:hover .ix-seal-title,
+.ix-seal[aria-expanded="true"] .ix-seal-title {
+  color: var(--color-cyan-glow);
+}
+
+.ix-seal-head {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+}
+
+.ix-seal-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 0.35s ease;
+}
+
+.ix-seal[aria-expanded="true"] .ix-seal-body {
+  grid-template-rows: 1fr;
+}
+
+.ix-seal-body > div {
+  overflow: hidden;
+}
+
+.ix-seal-body p {
+  padding-top: 0.65rem;
+  padding-bottom: 0.35rem;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--color-text-muted);
+}
+
+/* Tech node selection */
+.struct-tech-module {
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.struct-tech-module.is-live {
+  opacity: 0.7;
+}
+
+.struct-tech-module.is-active,
+.struct-tech-module:hover {
+  opacity: 1;
+  border-color: color-mix(in srgb, var(--color-cyan-glow) 55%, transparent);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--color-cyan-glow) 18%, transparent);
+}
+
+.struct-tech-module.is-dim {
+  opacity: 0.28;
+}
+
+.conduit-path {
+  stroke: url(#conduit);
+  stroke-width: 2;
+  fill: none;
+  opacity: 0.25;
+  transition: opacity 0.3s ease, stroke-width 0.3s ease;
+}
+
+.conduit-path.is-hot {
+  opacity: 1;
+  stroke-width: 3.2;
+  filter: drop-shadow(0 0 6px #65ddf2);
+}
+
+.conduit-terminal {
+  transition: opacity 0.3s ease;
+  opacity: 0.35;
+}
+
+.conduit-terminal.is-hot {
+  opacity: 1;
+}
+
+.ix-tech-detail {
+  margin-top: 1.5rem;
+  padding: 1.25rem 1.35rem;
+  border: 1px solid color-mix(in srgb, var(--color-cyan-glow) 35%, transparent);
+  background: color-mix(in srgb, #060a12 70%, transparent);
+  max-width: 36rem;
+}
+
+.ix-tech-detail h3 {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  letter-spacing: 0.03em;
+}
+
+/* Vault affordance */
+.struct-exhibit-item {
+  cursor: pointer;
+}
+
+.struct-exhibit-item:focus-visible {
+  outline: 2px solid var(--color-cyan-glow);
+  outline-offset: 3px;
+}
+
+/* Tree node hot */
+.struct-tree-nodes button.is-on {
+  background: color-mix(in srgb, var(--color-solar-green) 18%, transparent);
+}
+
+.world-tree-visual.is-kind-education .world-tree-glow {
+  background: radial-gradient(ellipse at center, rgba(131, 185, 139, 0.4), transparent 70%);
+}
+.world-tree-visual.is-kind-work .world-tree-glow {
+  background: radial-gradient(ellipse at center, rgba(101, 221, 242, 0.35), transparent 70%);
+}
+.world-tree-visual.is-kind-milestone .world-tree-glow {
+  background: radial-gradient(ellipse at center, rgba(197, 164, 94, 0.4), transparent 70%);
+}
+
+/* Nexus channels */
+.struct-nexus-channels a.is-focused {
+  border-color: var(--color-cyan-glow);
+  color: var(--color-cyan-glow);
+  box-shadow: 0 0 30px color-mix(in srgb, var(--color-cyan-glow) 20%, transparent);
+}
+
+.struct-nexus.is-awake .struct-nexus-ring {
+  filter: brightness(1.15) saturate(1.2);
+}
+
+.ix-hint {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}

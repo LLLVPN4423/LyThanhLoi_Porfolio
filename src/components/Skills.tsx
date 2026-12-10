@@ -1,139 +1,166 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { skillGroups } from "@/data/skills";
-import { HudSkillCard } from "./HudSkillCard";
+import type { TechState } from "@/three/scenes/tech";
+import { DimensionStage } from "./DimensionStage";
+import { MythosEnvironment } from "./mythos/MythosEnvironment";
+import { TechConduitMap } from "./mythos/structures";
 import { Reveal } from "./Reveal";
-import { SectionHeading } from "./SectionHeading";
-import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 
-const CAPSULE_VIDEO = "/assets/videos/capsule-csc7x.mp4";
-const CAPSULE_LEAD_MS = 850;
-const PAIR_STAGGER_MS = 260;
+const loadTech = () => import("@/three/scenes/tech");
 
-const LEFT_MODULES = skillGroups.slice(0, 3);
-const RIGHT_MODULES = skillGroups.slice(3, 6);
+const ACCENTS = ["#65ddf2", "#9b8beb", "#83b98b", "#c5a45e", "#e7a5c3", "#7fb2ff"];
+
+/** How bays depend on each other in practice (by bay index in `skillGroups`). */
+const BAY_LINKS: { pair: [number, number]; note: string }[] = [
+  { pair: [0, 1], note: "C# and Java run the .NET MAUI, ASP.NET Core and Spring Boot stacks" },
+  { pair: [1, 2], note: "Framework apps persist to SQL Server, MySQL, SQLite or Firebase" },
+  { pair: [1, 3], note: "MVVM structures MAUI clients; DI wires ASP.NET Core services" },
+  { pair: [3, 2], note: "Repository Pattern isolates the data layer" },
+  { pair: [0, 4], note: "NUnit and Gauge verify the language-level code" },
+  { pair: [5, 0], note: "Git and AI IDEs drive day-to-day development" },
+];
 
 export function Skills() {
-  const stageRef = useRef<HTMLDivElement>(null);
-  const reduced = usePrefersReducedMotion();
-  const [inView, setInView] = useState(false);
-  const [capsuleLive, setCapsuleLive] = useState(false);
-  /** 0–3: each step reveals left[i] + right[i] together */
-  const [revealedPairs, setRevealedPairs] = useState(0);
+  const [active, setActive] = useState<number | null>(0);
+  const [hover, setHover] = useState<number | null>(null);
 
-  const pairCount = useMemo(
-    () => Math.max(LEFT_MODULES.length, RIGHT_MODULES.length),
-    [],
+  const state = useMemo<TechState>(
+    () => ({ active, hover, links: BAY_LINKS.map((l) => l.pair), accents: ACCENTS }),
+    [active, hover],
   );
 
-  useEffect(() => {
-    const el = stageRef.current;
-    if (!el) return;
-    if (reduced) {
-      setInView(true);
-      setCapsuleLive(true);
-      setRevealedPairs(pairCount);
-      return;
-    }
-    const obs = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setInView(true);
-          obs.disconnect();
-        }
-      },
-      { threshold: 0.12 },
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, [reduced, pairCount]);
+  const group = active !== null ? skillGroups[active] : null;
+  const connections =
+    active === null
+      ? []
+      : BAY_LINKS.filter((l) => l.pair.includes(active)).map((l) => ({
+          bay: l.pair[0] === active ? l.pair[1] : l.pair[0],
+          note: l.note,
+        }));
 
-  useEffect(() => {
-    if (!inView || reduced) return;
-    const t = window.setTimeout(() => setCapsuleLive(true), 100);
-    return () => window.clearTimeout(t);
-  }, [inView, reduced]);
-
-  useEffect(() => {
-    if (!capsuleLive || reduced) return;
-    const timers: number[] = [];
-    const t0 = window.setTimeout(() => {
-      let step = 0;
-      const tick = () => {
-        step += 1;
-        setRevealedPairs(step);
-        if (step < pairCount) {
-          timers.push(window.setTimeout(tick, PAIR_STAGGER_MS));
-        }
-      };
-      tick();
-    }, CAPSULE_LEAD_MS);
-    timers.push(t0);
-    return () => timers.forEach((id) => window.clearTimeout(id));
-  }, [capsuleLive, reduced, pairCount]);
+  const select = (i: number | null) => setActive((cur) => (cur === i ? null : i));
 
   return (
-    <section id="skills" className="scroll-mt-24 border-t border-panel-border py-24">
-      <div className="mx-auto max-w-7xl px-4 md:px-6">
-        <div className="skills-section-intro relative z-10">
+    <MythosEnvironment realm="tech" id="skills">
+      <div
+        className="tc"
+        onKeyDown={(e) => {
+          if (e.key === "Escape") setActive(null);
+        }}
+      >
+        <header className="tc-head text-on-scene">
           <Reveal>
-            <SectionHeading
-              eyebrow="Technical abilities"
-              title="Skill modules"
-              lead="Verified skills from my profile — capsule sync, modules deploy to both wings."
-            />
+            <p className="compose-kicker">02 · Neural Temple</p>
+            <h2 className="tc-title">
+              Technology <span>Core</span>
+            </h2>
           </Reveal>
-        </div>
+          <Reveal delayMs={80}>
+            <p className="tc-lede">
+              Six bays feed one core. Select a bay to route power through its conduit — related bays
+              stay lit along the gold relation arcs.
+            </p>
+            <p className="dim-hint mt-3">
+              Click a node · drag to rotate · <kbd>Esc</kbd> releases the core
+            </p>
+          </Reveal>
+        </header>
 
-        <div ref={stageRef} className="skills-orbit-stage relative mt-14 lg:mt-20">
-          <div className="skills-wing-left flex flex-col gap-2.5 lg:items-end lg:justify-center lg:gap-2">
-            {LEFT_MODULES.map((group, i) => (
-              <HudSkillCard
-                key={group.id}
-                group={group}
-                index={i}
-                side="left"
-                revealed={revealedPairs > i}
-              />
-            ))}
-          </div>
-
-          <div
-            className={`skills-capsule-core ${capsuleLive ? "skills-capsule-live" : ""}`}
-            aria-hidden
+        <div className="tc-body">
+          <DimensionStage<TechState>
+            className="tc-stage"
+            load={loadTech}
+            state={state}
+            draggable
+            label="Technology core installation: an energy core on a plinth, ringed by six bay nodes joined by conduits and relation arcs."
+            fallback={<TechConduitMap className="tc-fallback-map" activeBay={active} />}
           >
-            <div className="skills-capsule-backdrop" />
-            <div className="skills-capsule-video-mask">
-              <video
-                className="skills-capsule-video pointer-events-none"
-                autoPlay
-                loop
-                muted
-                playsInline
-                preload="metadata"
-              >
-                <source src={CAPSULE_VIDEO} type="video/mp4" />
-              </video>
+            <div className="tc-nodes" role="listbox" aria-label="Technology bays">
+              {skillGroups.map((g, i) => {
+                const on = active === i;
+                const linked = connections.some((c) => c.bay === i);
+                return (
+                  <button
+                    key={g.id}
+                    type="button"
+                    role="option"
+                    aria-selected={on}
+                    data-anchor={i}
+                    className={`tc-node ${on ? "is-active" : ""} ${linked ? "is-linked" : ""} ${
+                      active !== null && !on && !linked ? "is-dim" : ""
+                    }`}
+                    style={{ "--accent": ACCENTS[i] } as React.CSSProperties}
+                    onClick={() => select(i)}
+                    onMouseEnter={() => setHover(i)}
+                    onMouseLeave={() => setHover(null)}
+                  >
+                    <span className="tc-node-tag">
+                      {g.rune} {String(i + 1).padStart(2, "0")}
+                    </span>
+                    <span className="tc-node-name">{g.title}</span>
+                  </button>
+                );
+              })}
             </div>
-            <div className="skills-capsule-edge-feather" aria-hidden />
-            <div className="skills-capsule-side-shade skills-capsule-side-shade--left" aria-hidden />
-            <div className="skills-capsule-side-shade skills-capsule-side-shade--right" aria-hidden />
-          </div>
+            <button
+              type="button"
+              data-anchor={skillGroups.length}
+              className="tc-core-hit"
+              aria-label="Neural core — release bay selection"
+              title="Release selection"
+              onClick={() => setActive(null)}
+            />
+          </DimensionStage>
 
-          <div className="skills-wing-right flex flex-col gap-2.5 lg:items-start lg:justify-center lg:gap-2">
-            {RIGHT_MODULES.map((group, i) => (
-              <HudSkillCard
-                key={group.id}
-                group={group}
-                index={i + 3}
-                side="right"
-                revealed={revealedPairs > i}
-              />
-            ))}
-          </div>
+          <aside className="tc-detail" aria-live="polite">
+            {group && active !== null ? (
+              <div key={group.id} className="tc-detail-inner" style={{ "--accent": ACCENTS[active] } as React.CSSProperties}>
+                <p className="dim-hint">Active conduit · bay {String(active + 1).padStart(2, "0")}</p>
+                <h3>
+                  <span aria-hidden>{group.rune}</span> {group.title}
+                </h3>
+                <ul className="tc-stack">
+                  {group.items.map((item) => (
+                    <li key={item.name}>
+                      <span>{item.name}</span>
+                      {item.note ? <em>{item.note}</em> : null}
+                    </li>
+                  ))}
+                </ul>
+                {connections.length ? (
+                  <div className="tc-links">
+                    <p className="dim-hint">Connected bays</p>
+                    {connections.map((c) => (
+                      <button
+                        key={c.bay}
+                        type="button"
+                        onClick={() => setActive(c.bay)}
+                        style={{ "--accent": ACCENTS[c.bay] } as React.CSSProperties}
+                      >
+                        <strong>
+                          {skillGroups[c.bay].rune} {skillGroups[c.bay].title}
+                        </strong>
+                        <span>{c.note}</span>
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+              </div>
+            ) : (
+              <div className="tc-detail-inner is-idle">
+                <p className="dim-hint">Core idle</p>
+                <h3>Select a bay</h3>
+                <p className="tc-idle-copy">
+                  {skillGroups.reduce((n, g) => n + g.items.length, 0)} systems across{" "}
+                  {skillGroups.length} bays. Choose a node to inspect its stack and the bays it powers.
+                </p>
+              </div>
+            )}
+          </aside>
         </div>
       </div>
-    </section>
+    </MythosEnvironment>
   );
 }

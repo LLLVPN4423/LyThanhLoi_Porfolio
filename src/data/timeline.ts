@@ -9,6 +9,15 @@ export type TimelineEntry = {
 
 export const timeline: TimelineEntry[] = [
   {
+    id: "edu-hutech",
+    period: "2022 – 2026",
+    title: "Information Technology — Vietnam–Japan Institute",
+    org: "Ho Chi Minh City University of Technology (HUTECH)",
+    description:
+      "Fourth-year IT student at HUTECH Vietnam–Japan Institute — systems, software development, and cross-platform practice.",
+    kind: "education",
+  },
+  {
     id: "work-trang-tran-platform",
     period: "09/2026 – Present",
     title: "Platform Admin",

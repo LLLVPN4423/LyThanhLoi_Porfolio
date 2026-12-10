@@ -16,8 +16,8 @@ export function HudSkillCard({ group, index, side, revealed }: Props) {
 
   return (
     <article
-      className={`hud-card hud-skill-card group relative w-full max-w-[min(100%,300px)] overflow-hidden border bg-void-elevated/80 p-3 text-left sm:max-w-[min(100%,320px)] sm:p-3.5 ${
-        revealed ? `${revealedClass} border-cyan-glow/35` : "hud-skill-pending border-panel-border"
+      className={`hud-card hud-skill-card group relative w-full max-w-[min(100%,300px)] overflow-hidden border bg-void/35 p-3 text-left backdrop-blur-md sm:max-w-[min(100%,320px)] sm:p-3.5 ${
+        revealed ? `${revealedClass} border-cyan-glow/30` : "hud-skill-pending border-white/10"
       } ${side === "left" ? "lg:ml-auto" : "lg:mr-auto"}`}
     >
       <span
@@ -61,7 +61,7 @@ export function HudSkillCard({ group, index, side, revealed }: Props) {
         {group.items.map((item) => (
           <li
             key={item.name}
-            className="rounded border border-panel-border/90 bg-panel/80 px-1.5 py-0.5 text-[10px] leading-snug text-text-primary sm:text-[11px]"
+            className="rounded border border-white/15 bg-void/30 px-1.5 py-0.5 text-[10px] leading-snug text-text-primary sm:text-[11px]"
           >
             {item.name}
             {item.note ? <span className="text-text-muted"> ({item.note})</span> : null}

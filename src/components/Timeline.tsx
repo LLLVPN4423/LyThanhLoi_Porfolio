@@ -1,174 +1,207 @@
 "use client";
 
-import { useCallback, useId, useState } from "react";
+import { useCallback, useMemo, useState, type CSSProperties, type KeyboardEvent } from "react";
 import { timeline, type TimelineEntry } from "@/data/timeline";
+import type { TreeNodeSpec, TreeState } from "@/three/scenes/tree";
+import { DimensionStage } from "./DimensionStage";
+import { MythosEnvironment } from "./mythos/MythosEnvironment";
+import { WorldTreeSvg } from "./mythos/ornaments";
 import { Reveal } from "./Reveal";
-import { SectionHeading } from "./SectionHeading";
+
+const loadTree = () => import("@/three/scenes/tree");
 
 const kindLabel = {
-  education: "Academy",
-  work: "Field Ops",
-  milestone: "Signal",
+  education: "Root",
+  work: "Branch",
+  milestone: "Fruit",
 } as const;
 
-/** Spine on the left; gentle bend toward the active node (to the right). */
-function spinePath(activeIndex: number, count: number): string {
-  if (count <= 1) return "M 14 2 L 14 98";
-  const t = activeIndex / (count - 1);
-  const y = 4 + t * 92;
-  const bend = 4;
-  const x = 14;
-  const cx = 24;
-  return [
-    `M ${x} 2`,
-    `L ${x} ${Math.max(2, y - bend)}`,
-    `Q ${cx} ${y} ${x} ${Math.min(98, y + bend)}`,
-    `L ${x} 98`,
-  ].join(" ");
+const kindClass = {
+  education: "tree-kind-education",
+  work: "tree-kind-work",
+  milestone: "tree-kind-milestone",
+} as const;
+
+/** "MM/YYYY …" or "YYYY …" → sortable month index; null when undated. */
+function startOf(period: string): number | null {
+  const mmYYYY = period.match(/^(\d{1,2})\/(\d{4})/);
+  if (mmYYYY) return Number(mmYYYY[2]) * 12 + Number(mmYYYY[1]) - 1;
+  const yyyy = period.match(/^(\d{4})/);
+  return yyyy ? Number(yyyy[1]) * 12 : null;
+}
+
+function eraOf(e: TimelineEntry) {
+  const s = startOf(e.period);
+  return s === null ? "Undated" : String(Math.floor(s / 12));
+}
+
+/** Chronological order (oldest first); undated entries close the chronicle. */
+const order = timeline
+  .map((e, i) => ({ i, s: startOf(e.period) }))
+  .sort((a, b) => (a.s ?? Infinity) - (b.s ?? Infinity) || a.i - b.i)
+  .map((x) => x.i);
+
+const nodes: TreeNodeSpec[] = timeline.map((e, i) => ({
+  kind: e.kind,
+  rank: order.indexOf(i),
+  era: eraOf(e),
+  dated: startOf(e.period) !== null,
+}));
+
+const eras = [...new Set(order.map((i) => nodes[i].era))];
+
+/** Fallback positions over the illustrated tree, derived from rank. */
+function fallbackPos(i: number): CSSProperties {
+  const n = nodes[i];
+  if (n.kind === "education") return { "--fx": "50%", "--fy": "84%" } as CSSProperties;
+  const k = n.rank / Math.max(1, timeline.length - 1);
+  const side = n.rank % 2 ? 1 : -1;
+  return {
+    "--fx": `${50 + side * (12 + (n.rank % 3) * 7)}%`,
+    "--fy": `${74 - k * 58}%`,
+  } as CSSProperties;
 }
 
 export function Timeline() {
-  const [activeIndex, setActiveIndex] = useState(0);
-  const glowId = useId().replace(/:/g, "");
+  const [activeIndex, setActiveIndex] = useState(
+    () => [...order].reverse().find((i) => nodes[i].dated) ?? order[0] ?? 0,
+  );
+  const [era, setEra] = useState<string | null>(null);
   const active = timeline[activeIndex] ?? timeline[0];
-  const count = timeline.length;
+  const pos = order.indexOf(activeIndex);
 
-  const setActive = useCallback(
-    (index: number) => {
-      setActiveIndex(Math.max(0, Math.min(index, count - 1)));
+  const step = useCallback(
+    (d: number) => {
+      const next = order[(pos + d + order.length) % order.length];
+      setActiveIndex(next);
     },
-    [count],
+    [pos],
   );
 
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowUp") {
+      e.preventDefault();
+      step(1);
+    } else if (e.key === "ArrowLeft" || e.key === "ArrowDown") {
+      e.preventDefault();
+      step(-1);
+    }
+  };
+
+  const state = useMemo<TreeState>(() => ({ active: activeIndex, era, nodes }), [activeIndex, era]);
+
   return (
-    <section id="timeline" className="scroll-mt-24 border-t border-panel-border py-24">
-      <div className="mx-auto max-w-6xl px-4 md:px-6">
-        <Reveal>
-          <SectionHeading
-            eyebrow="Experience & timeline"
-            title="Chronicle"
-            lead="Education, field work, and milestones — select an entry to read the full record."
-          />
-        </Reveal>
+    <MythosEnvironment realm="tree" id="timeline">
+      <div className="tr text-on-scene">
+        <header className="tr-head">
+          <Reveal>
+            <p className="compose-kicker">04 · Yggdrasil</p>
+            <h2 className="tr-title">World Tree</h2>
+            <p className="tr-lede">
+              {timeline.length} recorded events. Study is the root; every role grows its own branch,
+              higher as it gets more recent; certificates hang as gold fruit.
+            </p>
+          </Reveal>
+        </header>
 
-        <div
-          className="chronicle-stage relative mt-12 min-h-[420px] md:min-h-[480px]"
-          onMouseLeave={() => setActive(0)}
-        >
-          <div className="grid gap-10 md:grid-cols-[minmax(220px,280px)_1fr] md:gap-12 lg:grid-cols-[300px_1fr]">
-            <nav className="chronicle-rail relative pl-1" aria-label="Timeline entries">
-              <svg
-                className="pointer-events-none absolute inset-0 h-full w-[52px] overflow-visible"
-                viewBox="0 0 48 100"
-                preserveAspectRatio="none"
+        <div className="tr-body">
+          <DimensionStage<TreeState>
+            className={`tr-stage is-kind-${active.kind}`}
+            load={loadTree}
+            state={state}
+            draggable
+            label="World Tree: events grow as branches from the trunk in chronological order."
+            fallback={
+              <div className="tr-fallback world-tree-visual">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/mythos/world-tree.jpg" alt="" className="world-tree-photo" decoding="async" aria-hidden />
+                <WorldTreeSvg className="world-tree-svg-overlay" />
+              </div>
+            }
+          >
+            {timeline.map((entry, i) => (
+              <button
+                key={entry.id}
+                type="button"
+                data-anchor={i}
+                tabIndex={-1}
                 aria-hidden
+                className={`tr-node is-${entry.kind} ${i === activeIndex ? "is-on" : ""} ${
+                  era && nodes[i].era !== era ? "is-dim" : ""
+                }`}
+                style={fallbackPos(i)}
+                onClick={() => setActiveIndex(i)}
               >
-                <defs>
-                  <filter id={`chronicle-glow-${glowId}`} x="-40%" y="-6%" width="180%" height="112%">
-                    <feGaussianBlur stdDeviation="0.65" result="blur" />
-                    <feMerge>
-                      <feMergeNode in="blur" />
-                      <feMergeNode in="SourceGraphic" />
-                    </feMerge>
-                  </filter>
-                  <linearGradient id={`chronicle-stroke-${glowId}`} x1="0" x2="1" y1="0" y2="0">
-                    <stop offset="0%" stopColor="#22d3ee" stopOpacity="0.08" />
-                    <stop offset="50%" stopColor="#22d3ee" stopOpacity="0.55" />
-                    <stop offset="100%" stopColor="#a78bfa" stopOpacity="0.25" />
-                  </linearGradient>
-                </defs>
-                <path
-                  d="M 14 2 L 14 98"
-                  fill="none"
-                  stroke="#1e2433"
-                  strokeWidth="0.55"
-                  vectorEffect="non-scaling-stroke"
-                />
-                <path
-                  key={activeIndex}
-                  d={spinePath(activeIndex, count)}
-                  fill="none"
-                  stroke={`url(#chronicle-stroke-${glowId})`}
-                  strokeWidth="0.9"
-                  strokeLinecap="round"
-                  className="chronicle-spine-active"
-                  filter={`url(#chronicle-glow-${glowId})`}
-                  vectorEffect="non-scaling-stroke"
-                />
-              </svg>
+                <span className="tr-node-tag">{entry.period}</span>
+              </button>
+            ))}
+          </DimensionStage>
 
-              <ol className="relative ml-8 flex min-h-[320px] flex-col justify-between py-1 md:ml-9">
-                {timeline.map((entry, i) => (
-                  <li key={entry.id} className="relative">
+          <aside className="tr-panel">
+            <div className="tr-eras" role="group" aria-label="Filter by era">
+              <button type="button" aria-pressed={era === null} onClick={() => setEra(null)}>
+                All
+              </button>
+              {eras.map((e) => (
+                <button
+                  key={e}
+                  type="button"
+                  aria-pressed={era === e}
+                  onClick={() => {
+                    setEra(e);
+                    const first = order.find((i) => nodes[i].era === e);
+                    if (first !== undefined) setActiveIndex(first);
+                  }}
+                >
+                  {e}
+                </button>
+              ))}
+            </div>
+
+            <article className="tr-inscription" key={active.id} aria-live="polite">
+              <p className={`compose-annotate ${kindClass[active.kind]}`}>
+                {active.period} · {kindLabel[active.kind]} · {String(pos + 1).padStart(2, "0")}/
+                {String(order.length).padStart(2, "0")}
+              </p>
+              <h3>{active.title}</h3>
+              <p className="tr-org">{active.org}</p>
+              <p className="tr-desc">{active.description}</p>
+            </article>
+
+            <div className="tr-step">
+              <button type="button" onClick={() => step(-1)} aria-label="Earlier event">
+                ← Earlier
+              </button>
+              <button type="button" onClick={() => step(1)} aria-label="Later event">
+                Later →
+              </button>
+            </div>
+
+            <ol className="tr-chronicle" aria-label="Chronicle, oldest first" onKeyDown={onKey}>
+              {order.map((i) => {
+                const e = timeline[i];
+                const hidden = era !== null && nodes[i].era !== era;
+                return (
+                  <li key={e.id} hidden={hidden}>
                     <button
                       type="button"
-                      className="chronicle-node group flex w-full items-start gap-3 pl-1 text-left transition-all duration-500 ease-out"
-                      onMouseEnter={() => setActive(i)}
-                      onFocus={() => setActive(i)}
-                      aria-current={i === activeIndex ? "true" : undefined}
+                      className={`is-${e.kind} ${i === activeIndex ? "is-on" : ""}`}
+                      aria-current={i === activeIndex ? "step" : undefined}
+                      onClick={() => setActiveIndex(i)}
                     >
-                      <span
-                        className={`absolute -left-[1.35rem] mt-1.5 shrink-0 rounded-full transition-all duration-500 md:-left-[1.5rem] ${
-                          i === activeIndex
-                            ? "chronicle-dot-active relative h-3 w-3 translate-x-1.5 bg-cyan-glow shadow-[0_0_10px_rgba(34,211,238,0.65)]"
-                            : "h-2 w-2 -translate-x-px bg-violet-glow/70 shadow-[0_0_4px_rgba(167,139,250,0.4)] group-hover:bg-cyan-glow/75"
-                        }`}
-                        aria-hidden
-                      />
-                      <span
-                        className={`min-w-0 font-[family-name:var(--font-mono)] transition-all duration-300 ${
-                          i === activeIndex ? "opacity-100" : "opacity-45 group-hover:opacity-75"
-                        }`}
-                      >
-                        <span className="block text-[10px] tracking-wide text-text-muted uppercase">
-                          {entry.period}
-                        </span>
-                        <span
-                          className={`mt-0.5 block leading-snug transition-all duration-300 ${
-                            i === activeIndex
-                              ? "text-sm text-cyan-glow"
-                              : "text-xs text-text-primary/90"
-                          }`}
-                        >
-                          {kindLabel[entry.kind]}
-                        </span>
-                      </span>
+                      <span className="tr-when">{e.period}</span>
+                      <span className="tr-what">{e.title}</span>
                     </button>
                   </li>
-                ))}
-              </ol>
-            </nav>
-
-            <div className="chronicle-focus relative flex min-h-[280px] items-center justify-center md:min-h-[420px]">
-              <div
-                className="chronicle-focus-glow pointer-events-none absolute inset-0 rounded-2xl opacity-80"
-                aria-hidden
-              />
-              <ChronicleFocusCard entry={active} activeKey={active.id} />
-            </div>
-          </div>
+                );
+              })}
+            </ol>
+            <p className="dim-hint">
+              <kbd>←</kbd> <kbd>→</kbd> step through the chronicle · drag the tree to turn it
+            </p>
+          </aside>
         </div>
       </div>
-    </section>
-  );
-}
-
-function ChronicleFocusCard({ entry, activeKey }: { entry: TimelineEntry; activeKey: string }) {
-  return (
-    <article
-      key={activeKey}
-      className="chronicle-focus-card relative z-[1] w-full max-w-2xl px-2 text-center md:px-6"
-    >
-      <p className="font-[family-name:var(--font-mono)] text-xs tracking-widest text-cyan-glow/90 uppercase md:text-sm">
-        {entry.period} · {kindLabel[entry.kind]}
-      </p>
-      <h3 className="mt-3 font-[family-name:var(--font-display)] text-2xl leading-tight text-text-primary md:text-4xl lg:text-[2.75rem]">
-        {entry.title}
-      </h3>
-      <p className="mt-3 text-base text-cyan-glow md:text-lg">{entry.org}</p>
-      <p className="mx-auto mt-6 max-w-xl text-sm leading-relaxed text-text-muted md:text-base md:leading-relaxed">
-        {entry.description}
-      </p>
-    </article>
+    </MythosEnvironment>
   );
 }

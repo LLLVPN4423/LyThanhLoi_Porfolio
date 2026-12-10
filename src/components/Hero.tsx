@@ -1,112 +1,131 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { profile } from "@/data/profile";
+import type { GatewayState } from "@/three/scenes/gateway";
+import { DimensionStage } from "./DimensionStage";
+import { MythosEnvironment } from "./mythos/MythosEnvironment";
+import { ArchGateShell } from "./mythos/structures";
 import { Reveal } from "./Reveal";
+import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
+
+const loadGateway = () => import("@/three/scenes/gateway");
+
+function goTo(hash: string) {
+  const el = document.querySelector(hash);
+  if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  else window.location.hash = hash;
+}
 
 export function Hero() {
-  return (
-    <section
-      id="hero"
-      className="relative flex min-h-[92vh] flex-col justify-center overflow-hidden pt-28 pb-20"
-    >
-      <div
-        className="parallax-grid-bg pointer-events-none absolute inset-0 grid-bg opacity-40"
-        aria-hidden
-      />
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-panel-border to-transparent"
-        aria-hidden
-      />
+  const reduced = usePrefersReducedMotion();
+  const [armed, setArmed] = useState(false);
+  const [entered, setEntered] = useState(false);
+  const state = useMemo<GatewayState>(() => ({ armed, entered }), [armed, entered]);
 
-      <div className="relative mx-auto grid w-full max-w-6xl gap-14 px-4 md:grid-cols-[1.15fr_0.85fr] md:items-end md:gap-12 md:px-6 lg:items-center">
-        <div>
+  const enterArchive = useCallback(() => {
+    setArmed(true);
+    setEntered(true);
+    window.setTimeout(() => goTo("#about"), reduced ? 0 : 650);
+  }, [reduced]);
+
+  useEffect(() => {
+    if (!entered) return;
+    const id = window.setTimeout(() => {
+      setEntered(false);
+      setArmed(false);
+    }, 1800);
+    return () => window.clearTimeout(id);
+  }, [entered]);
+
+  const [first, ...rest] = profile.nameDisplay.split(" ");
+
+  return (
+    <MythosEnvironment realm="gateway" id="hero">
+      <div className={`gw ${entered ? "is-entered" : ""}`}>
+        <DimensionStage<GatewayState>
+          className="gw-stage"
+          load={loadGateway}
+          state={state}
+          label="Gateway: a marble arch on a stepped dais holding a celestial portal and armillary rings, with a colonnade receding into the dark."
+          fallback={
+            <div className="gw-fallback">
+              <ArchGateShell className="struct-gateway-arch" />
+            </div>
+          }
+        >
+          <button
+            type="button"
+            data-anchor="0"
+            className={`gw-portal-hit ${armed ? "is-armed" : ""}`}
+            aria-label="Activate portal and enter the Hall of Origins"
+            onClick={enterArchive}
+            onFocus={() => setArmed(true)}
+            onBlur={() => !entered && setArmed(false)}
+            onMouseEnter={() => setArmed(true)}
+            onMouseLeave={() => !entered && setArmed(false)}
+          >
+            <span className="gw-portal-label">{entered ? "Entering…" : "Enter portal"}</span>
+          </button>
+        </DimensionStage>
+
+        <div className="gw-copy text-on-scene">
           <Reveal>
-            <p className="section-eyebrow text-cyan-glow/80">{profile.tagline}</p>
-          </Reveal>
-          <Reveal delayMs={70}>
-            <h1 className="display-hero mt-5">{profile.nameDisplay}</h1>
-          </Reveal>
-          <Reveal delayMs={140}>
-            <p className="prose-muted mt-6">{profile.headline}</p>
-          </Reveal>
-          <Reveal delayMs={210}>
-            <p className="mt-4 max-w-xl text-sm leading-relaxed text-text-muted/95">
-              {profile.careerGoal}
+            <p className="gw-kicker">
+              <span>00</span> Celestial Citadel <em>— Mythos // Future Archive</em>
             </p>
           </Reveal>
-
-          <Reveal delayMs={280}>
-            <ul className="mt-8 flex flex-wrap gap-2" aria-label="Focus areas">
-              {profile.roles.map((role) => (
-                <li key={role}>
-                  <span className="role-chip">{role}</span>
-                </li>
-              ))}
-            </ul>
+          <Reveal delayMs={80}>
+            <h1 className="gw-title">
+              <span>{first}</span>
+              <span>{rest.join(" ")}</span>
+            </h1>
           </Reveal>
-
-          <Reveal delayMs={360}>
-            <div className="mt-10 flex flex-wrap gap-3">
-              <a href="#about" className="btn btn-primary">
-                Profile
-              </a>
-              <a href="#projects" className="btn btn-secondary">
-                Project archive
-              </a>
-              <a href={profile.mythosUrl} className="btn btn-accent">
-                3D Mythos
-              </a>
-              <a
-                href={profile.github}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="btn btn-secondary"
-              >
-                GitHub
-              </a>
-            </div>
+          <Reveal delayMs={140}>
+            <p className="gw-roles">Information Technology · Backend · Systems · AI</p>
+          </Reveal>
+          <Reveal delayMs={190}>
+            <p className="gw-lede">{profile.headline}</p>
+          </Reveal>
+          <Reveal delayMs={240}>
+            <nav className="gw-actions" aria-label="Enter the archive">
+              <button type="button" className="gw-primary" onClick={enterArchive}>
+                Enter the archive
+                <span aria-hidden>→</span>
+              </button>
+              <div className="gw-routes">
+                <a href="#projects">Artifact Vault</a>
+                <a href="#skills">Neural Temple</a>
+                <a href="#contact">Nexus</a>
+                <a href={profile.github} target="_blank" rel="noopener noreferrer">
+                  GitHub ↗
+                </a>
+              </div>
+            </nav>
           </Reveal>
         </div>
 
-        <Reveal delayMs={180} className="flex justify-center md:justify-end">
-          <aside className="surface-manifest w-full max-w-md" aria-label="Quick reference">
-            <p className="font-[family-name:var(--font-mono)] text-[10px] tracking-[0.2em] text-accent-warm/90 uppercase">
-              Archive manifest
-            </p>
-            <p className="mt-2 font-[family-name:var(--font-display)] text-xl tracking-wide text-text-primary">
-              Systems · AI · Delivery
-            </p>
-            <dl className="manifest-grid">
-              <div>
-                <dt>Academy</dt>
-                <dd>{profile.education.school}</dd>
-              </div>
-              <div>
-                <dt>Program</dt>
-                <dd>{profile.education.program}</dd>
-              </div>
-              <div>
-                <dt>Cycle</dt>
-                <dd>{profile.education.period}</dd>
-              </div>
-              <div>
-                <dt>Repository</dt>
-                <dd>
-                  <a
-                    href={profile.github}
-                    className="text-cyan-glow hover:underline"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    @{profile.githubHandle}
-                  </a>
-                </dd>
-              </div>
-            </dl>
-            <p className="mt-5 border-t border-panel-border/80 pt-4 font-[family-name:var(--font-mono)] text-[10px] leading-relaxed tracking-wide text-text-muted uppercase">
-              status / online — focus / backend &amp; cross-platform
-            </p>
-          </aside>
+        <Reveal delayMs={300}>
+          <dl className="gw-meta">
+            <div>
+              <dt>Academy</dt>
+              <dd>{profile.education.school}</dd>
+            </div>
+            <div>
+              <dt>Program</dt>
+              <dd>{profile.education.program}</dd>
+            </div>
+            <div>
+              <dt>Cycle</dt>
+              <dd>{profile.education.period}</dd>
+            </div>
+            <div>
+              <dt>Focus</dt>
+              <dd className="is-accent">{profile.roles.join(" · ")}</dd>
+            </div>
+          </dl>
         </Reveal>
       </div>
-    </section>
+    </MythosEnvironment>
   );
 }

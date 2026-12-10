@@ -36,6 +36,16 @@ Visitors switch modes: Hero CTA **Enter 3D Mythos** ↔ Mythos boot/end **2D Por
 - Content-driven: change copy in `src/data/*`, not hardcode in components when possible.
 - `profile.mythosUrl` → `/3d/index.html` (use this path; `/3d/` can 308-loop with redirects).
 
+### 2.5D dimensional layer (`src/three/*`, main site)
+- npm `three@0.187` (separate from the `/3d` page's CDN three 0.147 — different pages, never both on one page).
+- **One shared WebGL context** (`src/three/engine.ts`, `getEngine()`): each `DimensionStage` owns only a 2D canvas; the engine renders a stage into the shared buffer (viewport+scissor) and `drawImage`-copies it. Scenes (`src/three/scenes/{gateway,identity,tech,vault,tree,nexus}.ts`) are built one at a time (visible first, then by distance), capped by `MAX_LIVE` per tier; `?depth=0`/flat never imports the engine (0 canvases).
+- Tiers `high|medium|low` (`detectTier`): low = touch/narrow/≤4 cores (no shadow maps/transmission, fewer instances). Adaptive DPR (cap/floor per tier) is driven by the engine's own simulate+render time (`workEma`), not rAF interval; builds open an 800 ms quiet window.
+- Render on demand: `SceneHandle.update()` returns true only while a transition/interaction needs full-rate frames; settled scenes tick at `idleHz` (30, identity 4) and reduced motion = 0 idle draws. Page scroll only redraws scenes with `scrollLinked: true` (gateway, tech, nexus). `shadowMap.autoUpdate=false`; engine refreshes each view's shadows at 15 Hz (30 mid-transition).
+- Materials: `src/three/lib.ts` GPU-bakes PBR sets (bronze, gold, marble, obsidian, bark, rock, moss, tiles, steel, machined); `lib.get()` shared, `lib.own()` for per-scene tweaks; `lib.room()`/`lib.studio()` PMREM environments. Transparent stages render via `kit.renderStage()` (opaque clear for the transmission pass + shadow-map clear-colour fix — otherwise glass samples white).
+- Scenes project `ctx.anchors` → CSS vars `--ax/--ay/--ar` on DOM `[data-anchor]` buttons: the DOM stays the real, accessible UI; canvas is presentation.
+- Each stage has a 2D `fallback` (SVG/photo). Depth toggle in nav: localStorage `mythos-depth` (`on`/`off`), `?depth=0|1`.
+- Shared helpers in `src/three/kit.ts` (`lathe` with world texel density, `reliefMaps`, `planarUV1`, `renderStage`); styles in `src/app/dimension.css`. Debug: `window.__mythosEngine.stats()`.
+
 ### 3D (`public/3d/index.html`)
 - One CONFIG block at top: profile, skills, projects, chronicle, contacts, models.
 - Scroll progress `pr` → camera keyframes `K`, beat weights (`skillW`, `archW`, `chronW`, `warnW`, `ko`, `wakeW`).
@@ -63,6 +73,61 @@ Visitors switch modes: Hero CTA **Enter 3D Mythos** ↔ Mythos boot/end **2D Por
 5. Commit/push only when the user asks (unless they already asked in the same turn).
 
 ## Change log
+
+### 2026-12-10 — 2.5D cinematic quality & performance upgrade (local, not committed/deployed)
+- Hero assets rebuilt without primitives: identity astrolabe seal (engraved tympan, rete escapement, gimbals, lock arcs), vault pedestal/vitrine/gem artifacts, world tree canopy/roots, nexus island (strata rock, water, lotus gate), monumental gateway (no bloom/composer), engineered tech installation.
+- Engine: shared renderer, `idleHz` ambient rate, `scrollLinked`, 15 Hz shadow refresh, work-time adaptive DPR, build quiet window; `lib.studio()`, `machined` bake, marble/gold bake rework; `renderStage` fixes milky transmission glass (three shadow-map clear colour bug).
+- Measured (1440×900 @1.5, GTX 1650, dev server): settled sections 60 fps at DPR 1.5, engine work ≈1.5–5 ms/frame; warm full-page scroll best runs 18.6–20 ms avg (flat mode 17.3); cold scroll 32 ms avg vs 37.8 before. Mobile 390 = low tier, 3 live scenes. Paths: `src/three/{engine,lib,kit,types}.ts`, `src/three/scenes/*`, `src/components/DimensionStage.tsx`.
+
+### 2026-12-09 — 2.5D cinematic dimensional layer (local, not deployed)
+- Added `three@0.187` + `src/three/` engine (`kit.ts`, `depthStore.ts`, `types.ts`) and `DimensionStage`; per-section procedural scenes: gateway arch/portal (bloom desktop only), identity seal, tech installation, vault plinth, data-driven world tree, nexus floating garden.
+- Rewrote `Hero`, `About`, `Skills`, `Projects`, `Timeline`, `Contact` around anchored DOM controls; nav depth toggle (`mythos-depth`). Timeline now sorted chronologically with era filters + ←/→ stepping.
+- Realm seams: section borders removed, edges fade to shared ink (`dimension.css`).
+- Verified desktop 1440 + mobile 390: interactions, `?depth=0` fallback (0 canvases), reduced motion (0 idle draws), ~60fps, ≤4 live contexts.
+
+### 2026-12-08 — Interaction QA fixes (local)
+- Tech Core: removed `onFocus` auto-select that raced with click and cleared bay; capsule core `pointer-events: auto` so it clears selection.
+- Vault: changing tier filter closes open artifact detail so Lab/Archive lists stay reachable.
+- Verified: portal enter, seals, bay/conduits, vault filters+detail, tree nodes, nexus awaken+channels, `/3d` boot. Still local-only.
+
+### 2026-12-08 — MYTHOS interactive world overhaul (local)
+- Gateway: activatable portal (scrolls to Identity) + pointer tilt on arch.
+- Identity: expandable inscription + principle seals (progressive disclosure).
+- Tech Core: selectable bays energize conduits + detail status; core clears selection.
+- Vault/Tree: clearer affordances; tree glow follows event kind.
+- Nexus: awaken portal then reveal working contact channels.
+- `interact.css` + updated `TechConduitMap` hot paths. Still local-only.
+
+### 2026-12-08 — MYTHOS structural composition redesign (local)
+- Removed photo-plate-first design; realms use material CSS atmospheres.
+- Structural SVG architecture: ArchGate, TechConduitMap, PedestalNiche, NexusPortalRing (`structures.tsx` + `structure.css`).
+- Sections rebuilt so content lives inside structures (gateway arch stage, identity tablet, tech machine bays, vault niches, tree monument, nexus portal).
+- Still local-only.
+
+### 2026-12-08 — MYTHOS composition reconstruction (local)
+- New `compose.css` + rewritten sections: monumental Gateway typography, Identity exhibition, Tech constellation (no HUD cards), Vault editorial index, World Tree inscription, Nexus display links.
+- Reduced plate/card dominance — content participates in composition; midground ornaments quieted.
+- Still local-only.
+
+### 2026-12-08 — MYTHOS visual integration rescue (local)
+- Soft-mask environment plates (no hard JPG rectangles); open Tech Core veil for capsule.
+- World Tree: remove center JPG box — SVG organism + interactive nodes; lighter env-surface UI.
+- Capsule: drop void side-shades / black rectangular feather; elliptical mask + glow only.
+- Pointer parallax midground, atmosphere drift; thinner glass panels / editorial Identity.
+- Still local-only.
+
+### 2026-12-08 — MYTHOS visual worldbuilding overhaul (local)
+- Environment plates in `public/mythos/` (gateway, identity, neural, vault, world-tree, nexus).
+- SVG ornament library + `MythosEnvironment` shells: columns, orrery, meander, mandala, vines, World Tree.
+- Sections rewritten as distinct realms (Citadel / Hall of Origins / Neural Temple / Celestial Library / Yggdrasil / Garden of Eternity).
+- Still local-only — no deploy until approved.
+
+### 2026-12-08 — MYTHOS // FUTURE ARCHIVE local redesign (no deploy yet)
+- Palette/fonts → Void/Deep Space + Ion Cyan/Holo Violet/Mythic Gold/Solar Green; Space Grotesk / Manrope / IBM Plex Mono.
+- MYTHOS OS modules: Gateway, Identity Archive, Technology Core, Artifact Vault (featured/archive/lab), World Tree (kind labels), Nexus.
+- Data: `vault` on projects; education root on timeline (`edu-hutech`).
+- Paths: `layout.tsx`, `globals.css`, `Navigation`, `Hero`, `About`, `Skills`, `Projects`, `Timeline`, `Contact`, `Footer`, `AmbientSciFi`.
+- Local-only until user approves deploy. Production `next build` may still hit Windows EISDIR on this machine; `tsc --noEmit` clean.
 
 ### 2026-12-08 — Add local R&D: JARVIS Neural Touchpad + AI Research Studio
 - Projects from local folders (`JARVIS_Gesture_Desktop`, `AI Research Studio`); optional `repositoryUrl`; Mythos entries without public links.

@@ -2,169 +2,145 @@
 
 import { useMemo, useState } from "react";
 import { profile } from "@/data/profile";
+import type { NexusState } from "@/three/scenes/nexus";
+import { DimensionStage } from "./DimensionStage";
+import { MythosEnvironment } from "./mythos/MythosEnvironment";
+import { NexusPortalRing } from "./mythos/structures";
 import { Reveal } from "./Reveal";
-import { SectionHeading } from "./SectionHeading";
-import { SciFiPortal } from "./SciFiPortal";
 
-export type ContactChannel = "email" | "github" | "phone" | "facebook";
+const loadNexus = () => import("@/three/scenes/nexus");
 
-type Channel = ContactChannel | null;
-
-type Accent = "cyan" | "violet" | "emerald";
-
-type ContactLink = {
-  id: ContactChannel;
-  label: string;
-  href: string;
-  value: string;
-  accent: Accent;
-  external?: boolean;
-};
-
-const contactLinks: ContactLink[] = [
+const channels = [
   {
     id: "email",
-    label: "Email",
     href: `mailto:${profile.email}`,
-    value: profile.email,
-    accent: "cyan",
-  },
-  {
-    id: "phone",
-    label: "Phone",
-    href: `tel:+84${profile.phone.replace(/^0/, "")}`,
-    value: profile.phone,
-    accent: "emerald",
+    label: profile.email,
+    sub: "Email · open mail client",
+    short: "Email",
   },
   {
     id: "github",
-    label: "GitHub",
     href: profile.github,
-    value: `@${profile.githubHandle}`,
-    accent: "violet",
+    label: `@${profile.githubHandle}`,
+    sub: "GitHub · repositories",
+    short: "GitHub",
     external: true,
   },
   {
+    id: "phone",
+    href: `tel:+84${profile.phone.replace(/^0/, "")}`,
+    label: profile.phone,
+    sub: "Phone · call",
+    short: "Phone",
+  },
+  {
     id: "facebook",
-    label: "Facebook",
     href: profile.facebook,
-    value: "ly.loi.235603",
-    accent: "violet",
+    label: "Facebook",
+    sub: "Social · profile",
+    short: "Facebook",
     external: true,
   },
-];
+  {
+    id: "mythos",
+    href: profile.mythosUrl,
+    label: "3D Mythos Realm",
+    sub: "Enter the living world",
+    short: "3D Realm",
+  },
+] as const;
 
-function cardClass(active: Channel, id: ContactChannel, accent: Accent) {
-  const on = active === id;
-  const border =
-    accent === "cyan"
-      ? "border-cyan-glow shadow-[0_0_20px_-8px_rgba(46,196,214,0.4)]"
-      : accent === "violet"
-        ? "border-violet-glow shadow-[0_0_20px_-8px_rgba(159,143,212,0.35)]"
-        : "border-emerald-400 shadow-[0_0_20px_-8px_rgba(52,211,153,0.35)]";
-  const hover =
-    accent === "cyan"
-      ? "hover:border-cyan-glow/35"
-      : accent === "violet"
-        ? "hover:border-violet-glow/35"
-        : "hover:border-emerald-400/35";
-  const valueTone =
-    accent === "cyan"
-      ? "text-cyan-glow"
-      : accent === "violet"
-        ? "text-violet-glow/90"
-        : "text-emerald-400";
-  return { shell: `contact-card rounded-xl border bg-panel/50 p-4 transition sm:p-5 ${on ? border : `border-panel-border ${hover}`}`, valueTone };
-}
-
-/** Evenly place cards on an ellipse around center (portal stays at 50%,50%). */
-function orbitPosition(index: number, total: number) {
-  const start = -Math.PI / 2;
-  const angle = start + (2 * Math.PI * index) / total;
-  const rx = 42;
-  const ry = 40;
-  const x = Math.cos(angle) * rx;
-  const y = Math.sin(angle) * ry;
-  return {
-    left: `calc(50% + ${x}%)`,
-    top: `calc(50% + ${y}%)`,
-    transform: "translate(-50%, -50%)",
-  } as const;
+function ext(ch: (typeof channels)[number]) {
+  return "external" in ch && ch.external
+    ? { target: "_blank", rel: "noopener noreferrer" }
+    : {};
 }
 
 export function Contact() {
-  const [active, setActive] = useState<Channel>(null);
-  const clear = () => setActive(null);
-  const count = contactLinks.length;
+  const [awake, setAwake] = useState(false);
+  const [focus, setFocus] = useState(-1);
 
-  const orbitSize = useMemo(() => {
-    if (count <= 4) return "min(92vw, 520px)";
-    if (count <= 6) return "min(94vw, 580px)";
-    return "min(96vw, 640px)";
-  }, [count]);
+  const state = useMemo<NexusState>(() => ({ awake, focus, count: channels.length }), [awake, focus]);
 
   return (
-    <section id="contact" className="scroll-mt-24 border-t border-panel-border py-24">
-      <div className="mx-auto max-w-6xl px-4 md:px-6">
-        <Reveal>
-          <SectionHeading
-            eyebrow="The portal"
-            title="Connect"
-            lead="Open a channel for collaboration, internships, or project discussions."
-            accent="violet"
-          />
-        </Reveal>
+    <MythosEnvironment realm="nexus" id="contact">
+      <div className={`nx ${awake ? "is-awake" : ""}`}>
+        <div className="nx-copy text-on-scene">
+          <Reveal>
+            <p className="compose-kicker">05 · Garden of Eternity</p>
+            <h2 className="nx-title">Nexus</h2>
+            <p className="nx-lede">
+              {awake
+                ? "The lotus gate is open. Each lantern carries a way to reach me."
+                : "A floating garden at the end of the archive. Open the lotus gate to release the lanterns."}
+            </p>
+          </Reveal>
 
-        <Reveal delayMs={120}>
-          <div
-            className="contact-orbit relative mx-auto mt-10"
-            style={{
-              width: orbitSize,
-              height: orbitSize,
-              maxWidth: "100%",
-            }}
+          <button
+            type="button"
+            className="nx-awaken"
+            aria-pressed={awake}
+            onClick={() => setAwake((v) => !v)}
           >
-            <div
-              className="pointer-events-none absolute inset-[12%] rounded-full border border-dashed border-panel-border/80 opacity-60"
-              aria-hidden
-            />
-            <div
-              className="pointer-events-none absolute inset-[12%] rounded-full border border-cyan-glow/10 opacity-40"
-              aria-hidden
-            />
+            {awake ? "Close the gate" : "Open the lotus gate"}
+          </button>
 
-            <div className="contact-orbit-portal pointer-events-none absolute left-1/2 top-1/2 z-[2] w-[min(38vw,220px)] -translate-x-1/2 -translate-y-1/2 sm:w-[min(34vw,240px)]">
-              <SciFiPortal active={active} className="w-full" />
+          <nav className="nx-channels" aria-label="Contact channels">
+            {channels.map((ch, i) => (
+              <a
+                key={ch.id}
+                href={ch.href}
+                {...ext(ch)}
+                className={focus === i ? "is-focused" : ""}
+                onFocus={() => setFocus(i)}
+                onBlur={() => setFocus(-1)}
+                onMouseEnter={() => setFocus(i)}
+                onMouseLeave={() => setFocus(-1)}
+              >
+                <span className="nx-ch-label">{ch.label}</span>
+                <span className="nx-ch-sub">{ch.sub}</span>
+              </a>
+            ))}
+          </nav>
+        </div>
+
+        <DimensionStage<NexusState>
+          className="nx-stage"
+          load={loadNexus}
+          state={state}
+          draggable
+          label="Floating garden island with a lotus gate; lanterns carry the contact channels."
+          fallback={
+            <div className="nx-fallback">
+              <NexusPortalRing className="nx-fallback-ring" />
             </div>
-
-            {contactLinks.map((link, index) => {
-              const { shell, valueTone } = cardClass(active, link.id, link.accent);
-              const pos = orbitPosition(index, count);
-              return (
-                <a
-                  key={link.id}
-                  href={link.href}
-                  target={link.external ? "_blank" : undefined}
-                  rel={link.external ? "noopener noreferrer" : undefined}
-                  onMouseEnter={() => setActive(link.id)}
-                  onFocus={() => setActive(link.id)}
-                  onMouseLeave={clear}
-                  onBlur={clear}
-                  className={`${shell} absolute z-[3] w-[min(40vw,11.5rem)] sm:w-[min(36vw,12.5rem)]`}
-                  style={pos}
-                >
-                  <p className="font-[family-name:var(--font-mono)] text-[10px] text-text-muted uppercase sm:text-xs">
-                    {link.label}
-                  </p>
-                  <p className={`mt-1.5 text-xs break-all sm:mt-2 sm:text-sm ${valueTone}`}>
-                    {link.value}
-                  </p>
-                </a>
-              );
-            })}
-          </div>
-        </Reveal>
+          }
+        >
+          {channels.map((ch, i) => (
+            <a
+              key={ch.id}
+              href={ch.href}
+              {...ext(ch)}
+              data-anchor={i}
+              tabIndex={-1}
+              aria-hidden
+              className={`nx-lantern ${focus === i ? "is-on" : ""}`}
+              onMouseEnter={() => setFocus(i)}
+              onMouseLeave={() => setFocus(-1)}
+            >
+              {ch.short}
+            </a>
+          ))}
+          <button
+            type="button"
+            data-anchor={channels.length}
+            tabIndex={-1}
+            aria-hidden
+            className="nx-gate-hit"
+            onClick={() => setAwake((v) => !v)}
+          />
+        </DimensionStage>
       </div>
-    </section>
+    </MythosEnvironment>
   );
 }

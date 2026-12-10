@@ -17,6 +17,8 @@ export type Project = {
   liveDemos?: ProjectLink[];
   accent: "cyan" | "violet" | "amber" | "emerald";
   glyph: string;
+  /** Artifact Vault: featured showcase / archive / experimental lab. */
+  vault?: "featured" | "archive" | "lab";
 };
 
 /** Content verified from profile PDF and public GitHub README where available. */
@@ -47,6 +49,7 @@ export const projects: Project[] = [
     repositoryUrl: "https://github.com/LLLVPN4423/CrayonNote",
     accent: "violet",
     glyph: "✎",
+    vault: "archive",
   },
   {
     id: "minihongo",
@@ -67,6 +70,7 @@ export const projects: Project[] = [
     repositoryUrl: "https://github.com/LLLVPN4423/miNihongo",
     accent: "cyan",
     glyph: "文",
+    vault: "archive",
   },
   {
     id: "aiko-tarot",
@@ -96,6 +100,7 @@ export const projects: Project[] = [
     demoVerified: true,
     accent: "amber",
     glyph: "☽",
+    vault: "featured",
   },
   {
     id: "study-desk",
@@ -127,6 +132,7 @@ export const projects: Project[] = [
     demoVerified: true,
     accent: "cyan",
     glyph: "机",
+    vault: "featured",
   },
   {
     id: "pt-coach",
@@ -156,6 +162,7 @@ export const projects: Project[] = [
     demoVerified: true,
     accent: "emerald",
     glyph: "⚡",
+    vault: "featured",
   },
   {
     id: "trang-tran-hair",
@@ -189,6 +196,7 @@ export const projects: Project[] = [
     demoVerified: true,
     accent: "violet",
     glyph: "✂",
+    vault: "featured",
   },
   {
     id: "client-portfolios",
@@ -240,6 +248,7 @@ export const projects: Project[] = [
     demoVerified: true,
     accent: "emerald",
     glyph: "◉",
+    vault: "featured",
   },
   {
     id: "aws-report",
@@ -260,6 +269,7 @@ export const projects: Project[] = [
     demoVerified: true,
     accent: "emerald",
     glyph: "☁",
+    vault: "archive",
   },
   {
     id: "taskmanager",
@@ -285,6 +295,7 @@ export const projects: Project[] = [
     repositoryUrl: "https://github.com/LLLVPN4423/TaskManager",
     accent: "cyan",
     glyph: "☑",
+    vault: "archive",
   },
   {
     id: "jarvis-gesture",
@@ -313,6 +324,7 @@ export const projects: Project[] = [
     status: "Local R&D (not on public GitHub yet)",
     accent: "cyan",
     glyph: "⬡",
+    vault: "lab",
   },
   {
     id: "ai-research-studio",
@@ -341,6 +353,7 @@ export const projects: Project[] = [
     status: "Local-first MVP (not on public GitHub yet)",
     accent: "violet",
     glyph: "◈",
+    vault: "lab",
   },
   {
     id: "aura-player",
@@ -371,6 +384,7 @@ export const projects: Project[] = [
     demoVerified: true,
     accent: "amber",
     glyph: "◎",
+    vault: "featured",
   },
   {
     id: "music-player",
@@ -390,5 +404,6 @@ export const projects: Project[] = [
     repositoryUrl: "https://github.com/LLLVPN4423/MusicProject_FinalCCPM",
     accent: "violet",
     glyph: "♫",
+    vault: "archive",
   },
 ];

@@ -1,38 +1,43 @@
 import type { Metadata } from "next";
-import { Cinzel, DM_Sans, JetBrains_Mono } from "next/font/google";
+import { IBM_Plex_Mono, Manrope, Space_Grotesk } from "next/font/google";
 import "./globals.css";
+import "./compose.css";
+import "./structure.css";
+import "./interact.css";
+import "./dimension.css";
 import { AmbientSciFi } from "@/components/AmbientSciFi";
 import { Navigation } from "@/components/Navigation";
 import { PageParallax } from "@/components/PageParallax";
 import { PortfolioShell } from "@/components/PortfolioShell";
 import { ScrollProgress } from "@/components/ScrollProgress";
 
-const cinzel = Cinzel({
+const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
-  variable: "--font-cinzel",
+  variable: "--font-space-grotesk",
   display: "swap",
 });
 
-const dmSans = DM_Sans({
+const manrope = Manrope({
   subsets: ["latin"],
-  variable: "--font-dm-sans",
+  variable: "--font-manrope",
   display: "swap",
 });
 
-const jetbrains = JetBrains_Mono({
+const ibmPlexMono = IBM_Plex_Mono({
   subsets: ["latin"],
-  variable: "--font-jetbrains",
+  weight: ["400", "500", "600"],
+  variable: "--font-ibm-plex-mono",
   display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Ly Thanh Loi — Digital Archive",
+  title: "MYTHOS // FUTURE ARCHIVE — Ly Thanh Loi",
   description:
-    "Portfolio of Ly Thanh Loi — HUTECH IT (Vietnam–Japan Institute). Backend, cross-platform apps, AI integration, and verified project archive.",
+    "MYTHOS OS — futuristic personal archive of Ly Thanh Loi: identity, technology core, artifact vault, world tree chronicle, and nexus contact.",
   openGraph: {
-    title: "Ly Thanh Loi — Digital Archive",
+    title: "MYTHOS // FUTURE ARCHIVE — Ly Thanh Loi",
     description:
-      "Fantasy × tech portfolio: profile, skills, projects, timeline, and immersive 3D Mythos experience.",
+      "A personal operating environment: Gateway, Identity Archive, Technology Core, Artifact Vault, World Tree, and Nexus.",
   },
 };
 
@@ -42,7 +47,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${cinzel.variable} ${dmSans.variable} ${jetbrains.variable}`}>
+    <html
+      lang="en"
+      className={`${spaceGrotesk.variable} ${manrope.variable} ${ibmPlexMono.variable}`}
+    >
       <body className="relative antialiased">
         <PageParallax />
         <AmbientSciFi />
