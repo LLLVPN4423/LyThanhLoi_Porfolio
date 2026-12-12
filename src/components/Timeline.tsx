@@ -16,10 +16,11 @@ const kindLabel = {
   milestone: "Fruit",
 } as const;
 
-const kindClass = {
-  education: "tree-kind-education",
-  work: "tree-kind-work",
-  milestone: "tree-kind-milestone",
+/** Elder Futhark marks per kind: Othala (heritage/root), Kenaz (craft/torch), Jera (harvest). */
+const kindRune = {
+  education: "ᛟ",
+  work: "ᚲ",
+  milestone: "ᛃ",
 } as const;
 
 /** "MM/YYYY …" or "YYYY …" → sortable month index; null when undated. */
@@ -89,32 +90,43 @@ export function Timeline() {
   };
 
   const state = useMemo<TreeState>(() => ({ active: activeIndex, era, nodes }), [activeIndex, era]);
+  const counts = {
+    education: timeline.filter((e) => e.kind === "education").length,
+    work: timeline.filter((e) => e.kind === "work").length,
+    milestone: timeline.filter((e) => e.kind === "milestone").length,
+  };
 
   return (
     <MythosEnvironment realm="tree" id="timeline">
-      <div className="tr text-on-scene">
+      <div className={`tr is-kind-${active.kind}`}>
         <header className="tr-head">
           <Reveal>
-            <p className="compose-kicker">04 · Yggdrasil</p>
-            <h2 className="tr-title">World Tree</h2>
+            <p className="tr-runes" aria-hidden>
+              ᛃᚷᚷᛞᚱᚨᛋᛁᛚ
+            </p>
+            <h2 className="tr-title">
+              <span className="tr-title-k">04 · World Tree</span>
+              Yggdrasil
+            </h2>
             <p className="tr-lede">
-              {timeline.length} recorded events. Study is the root; every role grows its own branch,
-              higher as it gets more recent; certificates hang as gold fruit.
+              {timeline.length} recorded events. Study is the root that drinks from the well; every role grows its own
+              branch — higher as it gets more recent; certificates hang as gold fruit.
             </p>
           </Reveal>
         </header>
 
         <div className="tr-body">
           <DimensionStage<TreeState>
-            className={`tr-stage is-kind-${active.kind}`}
+            bootKey="tree"
+            className="tr-stage"
             load={loadTree}
             state={state}
             draggable
-            label="World Tree: events grow as branches from the trunk in chronological order."
+            label="World Tree: a braided trunk with great roots reaching three wells; events grow as branches in chronological order, the most recent near the crown."
             fallback={
               <div className="tr-fallback world-tree-visual">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/mythos/world-tree.jpg" alt="" className="world-tree-photo" decoding="async" aria-hidden />
+                <img src="/mythos/world-tree.jpg" alt="" className="world-tree-photo" loading="lazy" decoding="async" aria-hidden />
                 <WorldTreeSvg className="world-tree-svg-overlay" />
               </div>
             }
@@ -132,42 +144,52 @@ export function Timeline() {
                 style={fallbackPos(i)}
                 onClick={() => setActiveIndex(i)}
               >
-                <span className="tr-node-tag">{entry.period}</span>
+                <span className="tr-node-tag">
+                  <b aria-hidden>{kindRune[entry.kind]}</b> {entry.period}
+                </span>
               </button>
             ))}
           </DimensionStage>
 
-          <aside className="tr-panel">
-            <div className="tr-eras" role="group" aria-label="Filter by era">
-              <button type="button" aria-pressed={era === null} onClick={() => setEra(null)}>
-                All
+          <div className="tr-eras" role="group" aria-label="Filter by era">
+            <button type="button" aria-pressed={era === null} onClick={() => setEra(null)}>
+              All ages
+            </button>
+            {eras.map((e) => (
+              <button
+                key={e}
+                type="button"
+                aria-pressed={era === e}
+                onClick={() => {
+                  setEra(e);
+                  const first = order.find((i) => nodes[i].era === e);
+                  if (first !== undefined) setActiveIndex(first);
+                }}
+              >
+                {e}
               </button>
-              {eras.map((e) => (
-                <button
-                  key={e}
-                  type="button"
-                  aria-pressed={era === e}
-                  onClick={() => {
-                    setEra(e);
-                    const first = order.find((i) => nodes[i].era === e);
-                    if (first !== undefined) setActiveIndex(first);
-                  }}
-                >
-                  {e}
-                </button>
-              ))}
-            </div>
+            ))}
+          </div>
 
-            <article className="tr-inscription" key={active.id} aria-live="polite">
-              <p className={`compose-annotate ${kindClass[active.kind]}`}>
-                {active.period} · {kindLabel[active.kind]} · {String(pos + 1).padStart(2, "0")}/
-                {String(order.length).padStart(2, "0")}
-              </p>
-              <h3>{active.title}</h3>
-              <p className="tr-org">{active.org}</p>
-              <p className="tr-desc">{active.description}</p>
-            </article>
+          <ul className="tr-legend" aria-label="Kinds of events">
+            {(["education", "work", "milestone"] as const).map((k) => (
+              <li key={k} className={`is-${k}`}>
+                <b aria-hidden>{kindRune[k]}</b> {kindLabel[k]} <span>{counts[k]}</span>
+              </li>
+            ))}
+          </ul>
 
+          <article className="tr-stone" key={active.id} aria-live="polite">
+            <p className={`tr-stone-k is-${active.kind}`}>
+              <b aria-hidden>{kindRune[active.kind]}</b>
+              {kindLabel[active.kind]} · {active.period}
+              <span>
+                {String(pos + 1).padStart(2, "0")}/{String(order.length).padStart(2, "0")}
+              </span>
+            </p>
+            <h3>{active.title}</h3>
+            <p className="tr-org">{active.org}</p>
+            <p className="tr-desc">{active.description}</p>
             <div className="tr-step">
               <button type="button" onClick={() => step(-1)} aria-label="Earlier event">
                 ← Earlier
@@ -176,30 +198,36 @@ export function Timeline() {
                 Later →
               </button>
             </div>
+          </article>
+        </div>
 
-            <ol className="tr-chronicle" aria-label="Chronicle, oldest first" onKeyDown={onKey}>
-              {order.map((i) => {
-                const e = timeline[i];
-                const hidden = era !== null && nodes[i].era !== era;
-                return (
-                  <li key={e.id} hidden={hidden}>
-                    <button
-                      type="button"
-                      className={`is-${e.kind} ${i === activeIndex ? "is-on" : ""}`}
-                      aria-current={i === activeIndex ? "step" : undefined}
-                      onClick={() => setActiveIndex(i)}
-                    >
-                      <span className="tr-when">{e.period}</span>
-                      <span className="tr-what">{e.title}</span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ol>
-            <p className="dim-hint">
-              <kbd>←</kbd> <kbd>→</kbd> step through the chronicle · drag the tree to turn it
-            </p>
-          </aside>
+        <div className="tr-staff">
+          <ol className="tr-chronicle" aria-label="Chronicle, oldest first" onKeyDown={onKey}>
+            {order.map((i) => {
+              const e = timeline[i];
+              const hidden = era !== null && nodes[i].era !== era;
+              return (
+                <li key={e.id} hidden={hidden}>
+                  <button
+                    type="button"
+                    className={`is-${e.kind} ${i === activeIndex ? "is-on" : ""}`}
+                    aria-current={i === activeIndex ? "step" : undefined}
+                    onClick={() => setActiveIndex(i)}
+                  >
+                    <span className="tr-notch" aria-hidden>
+                      {kindRune[e.kind]}
+                    </span>
+                    <span className="tr-when">{e.period}</span>
+                    <span className="tr-what">{e.title}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+          <p className="tr-hint">
+            <kbd>←</kbd> <kbd>→</kbd> step through the chronicle · choosing an event brings the camera to it · drag the
+            tree to return to the whole of it
+          </p>
         </div>
       </div>
     </MythosEnvironment>

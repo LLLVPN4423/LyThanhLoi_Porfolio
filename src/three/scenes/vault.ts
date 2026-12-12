@@ -1,17 +1,15 @@
 import {
   Spring,
   THREE,
+  canvasTexture,
   disposeObject,
   dustField,
   fitDistance,
-  flutedColumn,
   fontFamily,
   glowSprite,
   glowTexture,
-  lathe,
   makeAnchors,
   merge,
-  organicTube,
   prepareScene,
   renderStage,
   profile,
@@ -21,6 +19,7 @@ import {
 import type { SceneFactory } from "../types";
 
 export type VaultItem = {
+  id: string;
   name: string;
   glyph: string;
   accent: "cyan" | "violet" | "amber" | "emerald";
@@ -35,59 +34,272 @@ const ACCENT: Record<VaultItem["accent"], number> = {
   amber: 0xe0b25a,
   emerald: 0x5fd3a0,
 };
+const ACID = 0xd7ff3c;
 
 const FOV = 30;
 const ART_Y = 2.2;
 const TOP = 1.3;
-const COLLAR_Y = 1.66;
 
-/** Gem cuts as faceted lathe profiles (flat-shaded): brilliant, emerald, trillion, rose, cushion, obelisk. */
-function gemGeometry(i: number): THREE.BufferGeometry {
-  const cuts: [number, [number, number][]][] = [
-    [16, [[0, -0.6], [0.6, 0.02], [0.62, 0.07], [0.36, 0.3], [0, 0.31]]],
-    [8, [[0, -0.42], [0.3, -0.38], [0.5, -0.2], [0.56, 0], [0.56, 0.12], [0.42, 0.32], [0, 0.34]]],
-    [6, [[0, -0.72], [0.54, 0], [0.32, 0.38], [0, 0.44]]],
-    [12, [[0, -0.12], [0.6, -0.08], [0.62, 0], [0.5, 0.3], [0.28, 0.48], [0, 0.55]]],
-    [10, [[0, -0.5], [0.36, -0.34], [0.58, -0.04], [0.58, 0.06], [0.44, 0.3], [0, 0.4]]],
-    [6, [[0, -0.8], [0.26, -0.5], [0.3, 0.42], [0, 0.82]]],
-  ];
-  const [seg, pts] = cuts[i % cuts.length];
-  const geo = new THREE.LatheGeometry(profile(pts), seg, Math.PI / seg).toNonIndexed();
+type Artifact = { root: THREE.Group; glow: THREE.MeshStandardMaterial[]; spin?: THREE.Object3D; flat?: boolean };
+type Mats = { chrome: THREE.MeshPhysicalMaterial; accent: (c: THREE.Color) => THREE.MeshStandardMaterial };
+
+/** Fallback cut gem for projects without a bespoke artifact. */
+function gem(color: THREE.Color, m: Mats): Artifact {
+  const geo = new THREE.LatheGeometry(profile([[0, -0.6], [0.6, 0.02], [0.62, 0.07], [0.36, 0.3], [0, 0.31]]), 16).toNonIndexed();
   geo.computeVertexNormals();
-  // Opaque stand-in for internal refraction: each facet (quad) gets its own depth
-  // value so the cut reads as dark windows and bright fire instead of one flat body.
-  const nrm = geo.getAttribute("normal");
-  const count = geo.getAttribute("position").count;
-  const col = new Float32Array(count * 3);
-  for (let t = 0; t < count / 3; t++) {
-    const facet = Math.floor(t / 2);
-    const h = Math.abs(Math.sin(facet * 91.7 + i * 13.3) * 43758.5453) % 1;
-    const down = Math.max(0, -nrm.getY(t * 3));
-    const v = 0.22 + h * h * 1.1 + down * 0.35;
-    for (let k = 0; k < 3; k++) col.set([v, v, v], (t * 3 + k) * 3);
-  }
-  geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
-  return geo;
+  const mat = m.accent(color);
+  const root = new THREE.Group();
+  root.add(new THREE.Mesh(geo, mat));
+  return { root, glow: [mat] };
 }
 
-function gearShape(rIn: number, rOut: number, teeth: number, h: number) {
-  const s = new THREE.Shape();
-  for (let i = 0; i < teeth; i++) {
-    const a0 = (i / teeth) * Math.PI * 2;
-    const da = (Math.PI * 2) / teeth;
-    const pts: [number, number][] = [
-      [rOut, a0],
-      [rOut + h, a0 + da * 0.12],
-      [rOut + h, a0 + da * 0.45],
-      [rOut, a0 + da * 0.57],
-    ];
-    pts.forEach(([r, a], k) => (i === 0 && k === 0 ? s.moveTo(Math.cos(a) * r, Math.sin(a) * r) : s.lineTo(Math.cos(a) * r, Math.sin(a) * r)));
+/** aiko-tarot — three fanned tarot cards with gilded borders and the moon sigil. */
+function tarotCards(color: THREE.Color, glyph: string, display: string): Artifact {
+  const hex = `#${color.getHexString()}`;
+  const face = (k: number) =>
+    canvasTexture(256, 416, (g) => {
+      g.fillStyle = "#0c0f22";
+      g.fillRect(0, 0, 256, 416);
+      g.strokeStyle = "#e0b25a";
+      g.lineWidth = 6;
+      g.strokeRect(12, 12, 232, 392);
+      g.lineWidth = 1.5;
+      g.strokeRect(24, 24, 208, 368);
+      for (let s = 0; s < 26; s++) {
+        g.fillStyle = `rgba(255,240,200,${0.25 + ((s * 37) % 10) / 20})`;
+        g.fillRect(30 + ((s * 71 + k * 19) % 196), 34 + ((s * 113 + k * 41) % 340), 2, 2);
+      }
+      g.fillStyle = hex;
+      g.textAlign = "center";
+      g.font = `400 120px ${display}`;
+      g.fillText(k === 1 ? glyph : k === 0 ? "✦" : "☼", 128, 250);
+      g.fillStyle = "#e0b25a";
+      g.font = `600 22px ${display}`;
+      g.fillText(["XVII", "XVIII", "XIX"][k], 128, 370);
+    });
+  const back = canvasTexture(128, 208, (g) => {
+    g.fillStyle = "#151935";
+    g.fillRect(0, 0, 128, 208);
+    g.strokeStyle = "#e0b25a";
+    g.lineWidth = 3;
+    g.strokeRect(8, 8, 112, 192);
+    g.beginPath();
+    g.arc(64, 104, 34, 0, Math.PI * 2);
+    g.stroke();
+  });
+  const backMat = new THREE.MeshStandardMaterial({ map: back, roughness: 0.5 });
+  const edge = new THREE.MeshStandardMaterial({ color: 0xe0b25a, metalness: 1, roughness: 0.3 });
+  const root = new THREE.Group();
+  const glow: THREE.MeshStandardMaterial[] = [];
+  [-0.38, 0, 0.38].forEach((a, k) => {
+    const tex = face(k);
+    const faceMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.45, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.15 });
+    glow.push(faceMat);
+    const geo = new THREE.BoxGeometry(0.6, 0.98, 0.012).translate(0, 0.49, 0);
+    const card = new THREE.Mesh(geo, [edge, edge, edge, edge, faceMat, backMat]);
+    card.rotation.z = -a;
+    card.position.set(0, -0.55, (1 - Math.abs(k - 1)) * 0.03 - k * 0.004);
+    root.add(card);
+  });
+  return { root, glow, flat: true };
+}
+
+/** study-desk — an open study book with ruled pages and the 机 seal. */
+function openBook(color: THREE.Color, glyph: string, display: string): Artifact {
+  const hex = `#${color.getHexString()}`;
+  const page = (left: boolean) =>
+    canvasTexture(256, 320, (g) => {
+      g.fillStyle = "#f2ede1";
+      g.fillRect(0, 0, 256, 320);
+      g.fillStyle = "rgba(40,50,60,0.35)";
+      for (let y = 48; y < 300; y += 18) g.fillRect(28, y, 200 - ((y * 7) % 60), 3);
+      if (left) {
+        g.fillStyle = hex;
+        g.font = `600 84px ${display}`;
+        g.textAlign = "center";
+        g.fillText(glyph, 128, 180);
+      }
+    });
+  const pageGeo = (sign: number) => {
+    const geo = new THREE.PlaneGeometry(0.62, 0.84, 16, 1);
+    const p = geo.attributes.position as THREE.BufferAttribute;
+    for (let i = 0; i < p.count; i++) {
+      const u = p.getX(i) / 0.62 + 0.5; // 0..1 across the page
+      p.setX(i, sign * u * 0.62);
+      p.setZ(i, Math.sin(u * Math.PI) * 0.06 + u * 0.12);
+    }
+    geo.computeVertexNormals();
+    return geo;
+  };
+  const root = new THREE.Group();
+  const lMat = new THREE.MeshStandardMaterial({ map: page(true), roughness: 0.85, side: THREE.DoubleSide, emissive: color, emissiveIntensity: 0.02 });
+  const rMat = new THREE.MeshStandardMaterial({ map: page(false), roughness: 0.85, side: THREE.DoubleSide });
+  const left = new THREE.Mesh(pageGeo(-1), lMat);
+  const right = new THREE.Mesh(pageGeo(1), rMat);
+  const cover = new THREE.MeshStandardMaterial({ color: color.clone().multiplyScalar(0.35), roughness: 0.6 });
+  const coverGeo = merge([
+    new THREE.BoxGeometry(0.66, 0.9, 0.02).translate(-0.33, 0, 0).rotateY(0.18),
+    new THREE.BoxGeometry(0.66, 0.9, 0.02).translate(0.33, 0, 0).rotateY(-0.18),
+  ]);
+  const covers = new THREE.Mesh(coverGeo, cover);
+  covers.position.z = -0.03;
+  const book = new THREE.Group();
+  book.add(left, right, covers);
+  book.rotation.x = -0.42;
+  book.position.y = -0.05;
+  root.add(book);
+  return { root, glow: [lMat], flat: true };
+}
+
+/** pt-coach — a cast kettlebell with an accent load band. */
+function kettlebell(color: THREE.Color, m: Mats): Artifact {
+  const iron = new THREE.MeshStandardMaterial({ color: 0x1c1f24, metalness: 0.7, roughness: 0.42 });
+  const band = m.accent(color);
+  const root = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.SphereGeometry(0.44, 48, 32).scale(1, 0.92, 1), iron);
+  body.position.y = -0.18;
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.28, 0.06, 40), iron);
+  base.position.y = -0.58;
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.27, 0.06, 14, 40, Math.PI), iron);
+  handle.position.y = 0.3;
+  const posts = merge([
+    new THREE.CylinderGeometry(0.06, 0.075, 0.2, 14).translate(-0.27, 0.22, 0),
+    new THREE.CylinderGeometry(0.06, 0.075, 0.2, 14).translate(0.27, 0.22, 0),
+  ]);
+  const stripe = new THREE.Mesh(new THREE.TorusGeometry(0.445, 0.018, 8, 80), band);
+  stripe.rotation.x = Math.PI / 2;
+  stripe.position.y = -0.18;
+  root.add(body, base, handle, new THREE.Mesh(posts, iron), stripe);
+  return { root, glow: [band] };
+}
+
+/** trang-tran-hair — chrome shears, open, standing on their tips. */
+function scissors(color: THREE.Color, m: Mats): Artifact {
+  const blade = new THREE.Shape();
+  blade.moveTo(0, 0);
+  blade.quadraticCurveTo(0.07, 0.5, 0.012, 1.0);
+  blade.lineTo(-0.012, 1.0);
+  blade.quadraticCurveTo(-0.03, 0.4, -0.05, 0);
+  blade.lineTo(0, 0);
+  const bladeGeo = new THREE.ExtrudeGeometry(blade, { depth: 0.018, bevelEnabled: true, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 1, curveSegments: 16 });
+  bladeGeo.translate(0, -0.1, -0.009);
+  const ringMat = m.accent(color);
+  const root = new THREE.Group();
+  for (const s of [-1, 1]) {
+    const arm = new THREE.Group();
+    const b = new THREE.Mesh(bladeGeo, m.chrome);
+    const shank = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.03, 0.26, 10).translate(0, -0.23, 0), m.chrome);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.028, 10, 36), ringMat);
+    ring.position.set(s * 0.06, -0.46, 0);
+    arm.add(b, shank, ring);
+    arm.rotation.z = s * 0.24;
+    arm.position.z = s * 0.014;
+    root.add(arm);
   }
-  s.closePath();
-  const hole = new THREE.Path();
-  hole.absarc(0, 0, rIn, 0, Math.PI * 2, true);
-  s.holes.push(hole);
-  return s;
+  const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.034, 0.07, 18).rotateX(Math.PI / 2), m.chrome);
+  root.add(screw);
+  root.position.y = 0.06;
+  return { root, glow: [ringMat], flat: true };
+}
+
+/** client-portfolios — a staircase of browser frames, one per client site. */
+function frames(color: THREE.Color, m: Mats): Artifact {
+  const hex = `#${color.getHexString()}`;
+  const screen = (k: number) =>
+    canvasTexture(320, 208, (g) => {
+      g.fillStyle = "#0d1114";
+      g.fillRect(0, 0, 320, 208);
+      g.fillStyle = "#1d2328";
+      g.fillRect(0, 0, 320, 22);
+      ["#ff6a5a", "#ffc24a", "#5fd3a0"].forEach((c, i) => {
+        g.fillStyle = c;
+        g.beginPath();
+        g.arc(14 + i * 14, 11, 4, 0, Math.PI * 2);
+        g.fill();
+      });
+      g.fillStyle = hex;
+      if (k === 0) {
+        g.fillRect(20, 40, 180, 22);
+        g.fillStyle = "rgba(255,255,255,0.4)";
+        for (let y = 78; y < 190; y += 16) g.fillRect(20, y, 120 + ((y * 13) % 80), 6);
+      } else if (k === 1) {
+        for (let i = 0; i < 6; i++) g.fillRect(20 + (i % 3) * 98, 40 + Math.floor(i / 3) * 80, 86, 66);
+      } else {
+        g.beginPath();
+        g.arc(160, 110, 56, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = "rgba(255,255,255,0.45)";
+        g.fillRect(60, 180, 200, 8);
+      }
+    });
+  const root = new THREE.Group();
+  const glow: THREE.MeshStandardMaterial[] = [];
+  const frameGeo = new THREE.BoxGeometry(0.92, 0.62, 0.035);
+  for (let k = 0; k < 3; k++) {
+    const tex = screen(k);
+    const scr = new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: 0.4, roughness: 0.3 });
+    glow.push(scr);
+    const panel = new THREE.Group();
+    panel.add(new THREE.Mesh(frameGeo, m.chrome));
+    const s = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 0.56), scr);
+    s.position.z = 0.019;
+    panel.add(s);
+    panel.position.set((k - 1) * 0.2, (1 - k) * 0.32 - 0.02, (k - 1) * -0.22);
+    root.add(panel);
+  }
+  return { root, glow, flat: true };
+}
+
+/** aura-player — a vinyl record with a chrome tonearm. */
+function vinyl(color: THREE.Color, m: Mats, glyph: string, display: string): Artifact {
+  const hex = `#${color.getHexString()}`;
+  const grooves = canvasTexture(512, 512, (g) => {
+    g.fillStyle = "#050506";
+    g.fillRect(0, 0, 512, 512);
+    for (let r = 250; r > 96; r -= 2.2) {
+      g.strokeStyle = `rgba(255,255,255,${0.04 + ((r * 7) % 5) * 0.012})`;
+      g.lineWidth = 1;
+      g.beginPath();
+      g.arc(256, 256, r, 0, Math.PI * 2);
+      g.stroke();
+    }
+    g.fillStyle = hex;
+    g.beginPath();
+    g.arc(256, 256, 86, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = "#0b0b0c";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.font = `600 64px ${display}`;
+    g.fillText(glyph, 256, 252);
+    g.beginPath();
+    g.arc(256, 256, 7, 0, Math.PI * 2);
+    g.fill();
+  });
+  const top = new THREE.MeshStandardMaterial({ map: grooves, roughness: 0.28, metalness: 0.2, emissive: 0xffffff, emissiveMap: grooves, emissiveIntensity: 0.05 });
+  const rim = new THREE.MeshStandardMaterial({ color: 0x080809, roughness: 0.3 });
+  const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.64, 0.64, 0.016, 96), [rim, top, top]);
+  const record = new THREE.Group();
+  record.add(disc);
+  const deck = new THREE.Group();
+  deck.add(record);
+  const armBase = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.08, 24), m.chrome);
+  armBase.position.set(0.62, 0.04, -0.52);
+  const armCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0.62, 0.1, -0.52),
+    new THREE.Vector3(0.6, 0.11, -0.1),
+    new THREE.Vector3(0.38, 0.06, 0.24),
+  ]);
+  const arm = new THREE.Mesh(new THREE.TubeGeometry(armCurve, 24, 0.014, 8), m.chrome);
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.03, 0.12), m.accent(color));
+  head.position.set(0.36, 0.04, 0.27);
+  head.rotation.y = 0.6;
+  deck.add(armBase, arm, head);
+  deck.rotation.x = 1.05;
+  deck.position.y = 0.05;
+  const root = new THREE.Group();
+  root.add(deck);
+  return { root, glow: [top, head.material as THREE.MeshStandardMaterial], spin: record, flat: true };
 }
 
 const createVault: SceneFactory<VaultState> = async (env, ctx, initial) => {
@@ -103,9 +315,9 @@ const createVault: SceneFactory<VaultState> = async (env, ctx, initial) => {
   scene.environmentIntensity = 1.1;
   const camera = new THREE.PerspectiveCamera(FOV, ctx.aspect, 0.1, 60);
 
-  /* ——— Light: museum spot from above, two cool rims sculpting the column ——— */
-  scene.add(new THREE.HemisphereLight(0x8a98b4, 0x120d08, 0.3));
-  const spot = new THREE.SpotLight(0xffe7c4, 120, 16, 0.36, 0.55, 2);
+  /* ——— Light: hard gallery spot from above, chrome rim and an acid slit light ——— */
+  scene.add(new THREE.HemisphereLight(0xb8c0cc, 0x141414, 0.32));
+  const spot = new THREE.SpotLight(0xfff2de, 120, 16, 0.36, 0.45, 2);
   spot.position.set(0.3, 7.6, 1.4);
   spot.target.position.set(0, TOP, 0);
   if (shadows) {
@@ -119,37 +331,46 @@ const createVault: SceneFactory<VaultState> = async (env, ctx, initial) => {
   }
   scene.add(spot, spot.target);
   for (const [x, c, k] of [
-    [-3.4, 0x8fd0ff, 22],
-    [3.6, 0xa89cff, 16],
+    [-3.4, 0xc9dcff, 20],
+    [3.4, ACID, 9],
   ] as const) {
     const rim = new THREE.SpotLight(c, k, 12, 0.6, 0.9, 2);
-    rim.position.set(x, 2.6, -2.6);
-    rim.target.position.set(0, 1.2, 0);
+    rim.position.set(x, 2.6, -2.2);
+    rim.target.position.set(0, 1.4, 0);
     scene.add(rim, rim.target);
   }
   const coreLight = new THREE.PointLight(0xffffff, 0, 3.2, 2);
-  coreLight.position.set(0, ART_Y, 0);
+  coreLight.position.set(0, ART_Y, 0.6);
   scene.add(coreLight);
 
-  const marble = lib.get("marble");
-  const obsidian = lib.get("obsidian");
-  const gold = lib.get("gold");
-  const goldPolished = lib.get("goldPolished");
-  const steel = lib.get("machined");
+  const concrete = lib.get("concrete");
   const cast = <T extends THREE.Mesh>(m: T) => {
     m.castShadow = shadows;
     m.receiveShadow = shadows;
     return m;
   };
+  const chrome = new THREE.MeshPhysicalMaterial({
+    color: 0xe4e9f0,
+    metalness: 1,
+    roughness: 0.1,
+    clearcoat: lite ? 0 : 1,
+    clearcoatRoughness: 0.05,
+    envMapIntensity: 1.8,
+  });
+  const mats: Mats = {
+    chrome,
+    accent: (c) =>
+      new THREE.MeshStandardMaterial({ color: c.clone().multiplyScalar(0.6), emissive: c, emissiveIntensity: 0.2, metalness: 0.3, roughness: 0.3 }),
+  };
 
-  /* ——— Floor: polished black stone fading into the vault ——— */
-  const floorMat = lib.own("obsidian");
+  /* ——— Floor: raw concrete slab fading into the hall ——— */
+  const floorMat = lib.own("concrete");
   floorMat.transparent = true;
   floorMat.depthWrite = false;
-  const floorGeo = new THREE.CircleGeometry(5, 72).rotateX(-Math.PI / 2);
+  const floorGeo = new THREE.CircleGeometry(5.4, 72).rotateX(-Math.PI / 2);
   const fuv = floorGeo.attributes.uv as THREE.BufferAttribute;
   floorGeo.setAttribute("uv1", new THREE.BufferAttribute(new Float32Array(fuv.array), 2));
-  for (let i = 0; i < fuv.count; i++) fuv.setXY(i, fuv.getX(i) * 4, fuv.getY(i) * 4);
+  for (let i = 0; i < fuv.count; i++) fuv.setXY(i, fuv.getX(i) * 3, fuv.getY(i) * 3);
   const fade = glowTexture().clone();
   fade.channel = 1;
   fade.userData.shared = false;
@@ -158,205 +379,79 @@ const createVault: SceneFactory<VaultState> = async (env, ctx, initial) => {
   floor.receiveShadow = shadows;
   scene.add(floor);
 
-  /* ——— Pedestal: octagonal obsidian steps → fluted marble drum → bronze capital ——— */
-  const pedestal = new THREE.Group();
-  scene.add(pedestal);
-  const steps = lathe(
-    profile([
-      [0, 0],
-      [1.62, 0],
-      [1.62, 0.1],
-      [1.54, 0.12],
-      [1.54, 0.2],
-      [1.4, 0.22],
-      [1.4, 0.3],
-      [1.3, 0.32],
-      [0, 0.32],
-    ]),
-    8,
-     1,
-    Math.PI / 8,
-  ).toNonIndexed();
-  steps.computeVertexNormals();
-  pedestal.add(cast(new THREE.Mesh(steps, obsidian)));
-  const base = lathe(
-    profile([
-      [1.22, 0.32],
-      [1.24, 0.36],
-      [1.2, 0.42],
-      [1.12, 0.44],
-      [1.08, 0.47],
-      [1.06, 0.5],
-    ]),
-    lite ? 64 : 128,
-     1,
-  );
-  pedestal.add(cast(new THREE.Mesh(base, marble)));
-  const drumH = 0.56;
-  const drum = flutedColumn(1.04, drumH, lite ? 16 : 24, 0.05);
-  drum.translate(0, 0.5 + drumH / 2, 0);
-  pedestal.add(cast(new THREE.Mesh(drum, marble)));
-  const cap = lathe(
-    profile([
-      [0.97, 1.06],
-      [1.04, 1.08],
-      [1.1, 1.12],
-      [1.2, 1.15],
-      [1.24, 1.2],
-      [1.24, 1.26],
-      [1.2, TOP],
-      [0, TOP],
-    ]),
-    lite ? 64 : 128,
-     1,
-  );
-  pedestal.add(cast(new THREE.Mesh(cap, lib.get("bronze"))));
-  for (const [r, y] of [
-    [1.07, 0.5],
-    [1.02, 1.07],
-  ] as const) {
-    const band = new THREE.Mesh(new THREE.TorusGeometry(r, 0.02, 8, lite ? 96 : 160), goldPolished);
-    band.rotation.x = Math.PI / 2;
-    band.position.y = y;
-    pedestal.add(band);
-  }
+  /* ——— Plinth: cantilevered concrete blocks with a chrome index plate ——— */
+  const plinth = new THREE.Group();
+  scene.add(plinth);
+  const lower = cast(new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.46, 2.0), concrete));
+  lower.position.set(-0.1, 0.23, 0);
+  const upper = cast(new THREE.Mesh(new THREE.BoxGeometry(1.55, 0.84, 1.55), concrete));
+  upper.position.set(0.14, 0.46 + 0.42, 0.05);
+  plinth.add(lower, upper);
+  const plate = cast(new THREE.Mesh(new THREE.CylinderGeometry(0.72, 0.72, 0.04, lite ? 48 : 96), chrome));
+  plate.position.set(0, TOP + 0.02, 0);
+  plinth.add(plate);
+  // Index ticks: one notch per featured artifact; the plate turns to the focused one.
+  const notch = new THREE.InstancedMesh(new THREE.BoxGeometry(0.04, 0.012, 0.14), new THREE.MeshBasicMaterial({ color: ACID, toneMapped: false }), initial.items.length);
+  initial.items.forEach((_, i) => {
+    const a = (i / initial.items.length) * Math.PI * 2;
+    notch.setMatrixAt(i, new THREE.Matrix4().makeRotationY(-a).setPosition(Math.sin(a) * 0.62, 0.026, Math.cos(a) * 0.62));
+  });
+  plate.add(notch);
 
-  // Selection gear: turns one division per artifact, like an index wheel.
-  const gearGeo = new THREE.ExtrudeGeometry(gearShape(0.72, 0.9, 36, 0.06), {
-    depth: 0.05,
-    bevelEnabled: true,
-    bevelThickness: 0.008,
-    bevelSize: 0.006,
-    bevelSegments: 1,
-    curveSegments: 48,
-  }).rotateX(-Math.PI / 2);
-  const gear = cast(new THREE.Mesh(gearGeo, steel));
-  gear.position.y = TOP + 0.01;
-  pedestal.add(gear);
-  const hub = cast(
-    new THREE.Mesh(
-      lathe(profile([[0, TOP + 0.02], [0.68, TOP + 0.02], [0.7, TOP + 0.06], [0.6, TOP + 0.1], [0.3, TOP + 0.12], [0, TOP + 0.12]]), lite ? 48 : 96),
-      obsidian,
-    ),
-  );
-  pedestal.add(hub);
+  /* ——— Backdrop: two brutal slabs, a lintel beam and an acid light slit ——— */
+  const slabL = cast(new THREE.Mesh(new THREE.BoxGeometry(1.7, 5.6, 0.5), concrete));
+  slabL.position.set(-2.15, 2.8, -2.6);
+  const slabR = cast(new THREE.Mesh(new THREE.BoxGeometry(2.8, 4.1, 0.5), concrete));
+  slabR.position.set(1.75, 2.05, -3.1);
+  const lintel = cast(new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.5, 0.7), concrete));
+  lintel.position.set(0.5, 4.75, -2.85);
+  scene.add(slabL, slabR, lintel);
+  const slitMat = new THREE.MeshBasicMaterial({ color: ACID, toneMapped: false, transparent: true, opacity: 0.85 });
+  const slit = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 4.5), slitMat);
+  slit.position.set(-1.12, 2.45, -2.7);
+  scene.add(slit, glowSprite(ACID, 1.1, 0.2).translateX(-1.12).translateY(0.5).translateZ(-2.65));
 
   await env.yieldFrame();
 
-  /* ——— Cradle: three gold arms carry a prong collar under the artifact ——— */
-  const armGeos: THREE.BufferGeometry[] = [];
-  for (let k = 0; k < 3; k++) {
-    const a = (k / 3) * Math.PI * 2 + Math.PI / 6;
-    const dir = (r: number, y: number) => new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r);
-    const curve = new THREE.CatmullRomCurve3([dir(0.62, TOP + 0.08), dir(0.78, TOP + 0.22), dir(0.66, COLLAR_Y - 0.1), dir(0.44, COLLAR_Y)], false, "centripetal");
-    armGeos.push(organicTube(curve, { segments: 28, radial: 10, radius: (t) => 0.05 - t * 0.024 }));
-    const prong = new THREE.CatmullRomCurve3([dir(0.44, COLLAR_Y), dir(0.42, COLLAR_Y + 0.22), dir(0.28, COLLAR_Y + 0.42)], false, "centripetal");
-    armGeos.push(organicTube(prong, { segments: 16, radial: 8, radius: (t) => 0.024 * (1 - t * 0.6) }));
-  }
-  const arms = cast(new THREE.Mesh(merge(armGeos), goldPolished));
-  scene.add(arms);
-  const collar = cast(new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.026, 10, 96), goldPolished));
-  collar.rotation.x = Math.PI / 2;
-  collar.position.y = COLLAR_Y;
-  scene.add(collar);
-
-  /* ——— Vitrine: glass drum and dome with a gilded frame ——— */
-  const VR = 1.16;
-  const glassGeo = lathe(
-    profile([
-      [VR, TOP + 0.02],
-      [VR, 2.95],
-      [VR * 0.97, 3.08],
-      [VR * 0.86, 3.22],
-      [VR * 0.62, 3.34],
-      [VR * 0.3, 3.4],
-      [0, 3.42],
-    ]),
-    lite ? 48 : 96,
-  );
-  const glass = lib.glass(0xf4f8ff, { thickness: 0.06, roughness: 0.03, ior: 1.5 });
-  const vitrine = new THREE.Mesh(glassGeo, glass);
-  vitrine.renderOrder = 2;
-  scene.add(vitrine);
-  for (const y of [TOP + 0.03, 2.95]) {
-    const ring = cast(new THREE.Mesh(new THREE.TorusGeometry(VR + 0.015, 0.022, 8, lite ? 96 : 160), gold));
-    ring.rotation.x = Math.PI / 2;
-    ring.position.y = y;
-    scene.add(ring);
-  }
-  const mullion = new THREE.CylinderGeometry(0.012, 0.012, 2.95 - TOP, 8);
-  const mullions = new THREE.InstancedMesh(mullion, gold, 4);
-  for (let k = 0; k < 4; k++) {
-    const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
-    const m = new THREE.Matrix4().makeTranslation(Math.cos(a) * (VR + 0.012), (TOP + 2.95) / 2, Math.sin(a) * (VR + 0.012));
-    mullions.setMatrixAt(k, m);
-  }
-  scene.add(mullions);
-  const finial = cast(new THREE.Mesh(lathe(profile([[0, 3.41], [0.09, 3.43], [0.05, 3.5], [0.07, 3.56], [0, 3.66]]), 32), goldPolished));
-  scene.add(finial);
-
-  /* ——— Apse behind: bevelled marble arch with a gold inner fillet ——— */
-  const archShape = new THREE.Shape();
-  archShape.absarc(0, 0, 3.25, 0, Math.PI, false);
-  archShape.absarc(0, 0, 3.0, Math.PI, 0, true);
-  archShape.closePath();
-  const arch = new THREE.Mesh(
-    new THREE.ExtrudeGeometry(archShape, { depth: 0.2, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.03, bevelSegments: 2, curveSegments: 64 }),
-    marble,
-  );
-  arch.position.set(0, 1.25, -2.6);
-  scene.add(arch);
-  const fillet = new THREE.Mesh(new THREE.TorusGeometry(2.99, 0.018, 8, 160, Math.PI), goldPolished);
-  fillet.position.set(0, 1.25, -2.38);
-  scene.add(fillet);
-
-  await env.yieldFrame();
-
-  /* ——— Artifacts: one cut gem per featured project ——— */
+  /* ——— Artifacts: a bespoke object per featured project ——— */
   const holder = new THREE.Group();
   holder.position.y = ART_Y;
+  holder.scale.setScalar(1.3);
   scene.add(holder);
+  const halo = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.012, 8, lite ? 96 : 160), chrome);
+  halo.position.y = ART_Y;
+  scene.add(halo);
+
   const artifacts = initial.items.map((item, i) => {
     const color = new THREE.Color(ACCENT[item.accent]);
-    const mat = new THREE.MeshPhysicalMaterial({
-      color: color.clone().multiplyScalar(0.42),
-      vertexColors: true,
-      metalness: 0.1,
-      roughness: 0.02,
-      ior: 2.2,
-      specularIntensity: 1,
-      clearcoat: 1,
-      clearcoatRoughness: 0.02,
-      iridescence: lite ? 0 : 0.35,
-      iridescenceIOR: 1.6,
-      emissive: color,
-      emissiveIntensity: 0.07,
-      envMapIntensity: 3.2,
-      flatShading: true,
+    const built =
+      item.id === "aiko-tarot"
+        ? tarotCards(color, item.glyph, display)
+        : item.id === "study-desk"
+          ? openBook(color, item.glyph, display)
+          : item.id === "pt-coach"
+            ? kettlebell(color, mats)
+            : item.id === "trang-tran-hair"
+              ? scissors(color, mats)
+              : item.id === "client-portfolios"
+                ? frames(color, mats)
+                : item.id === "aura-player"
+                  ? vinyl(color, mats, item.glyph, display)
+                  : gem(color, mats);
+    built.root.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh) {
+        o.castShadow = shadows;
+        o.receiveShadow = false;
+      }
     });
-    const mesh = cast(new THREE.Mesh(gemGeometry(i), mat));
-    mesh.rotation.z = 0.12;
     const g = new THREE.Group();
-    g.add(mesh, glowSprite(color, 1.6, 0.16));
+    g.add(built.root, glowSprite(color, 1.8, 0.14));
     g.visible = i === initial.focus;
     holder.add(g);
-    return { g, mesh, mat, vis: new Spring(i === initial.focus ? 1 : 0), color };
+    return { g, ...built, vis: new Spring(i === initial.focus ? 1 : 0), color };
   });
 
-  /* ——— Hologram label (real project data) and engraved tech band ——— */
-  const holoCanvas = document.createElement("canvas");
-  holoCanvas.width = 512;
-  holoCanvas.height = 256;
-  const holoTex = new THREE.CanvasTexture(holoCanvas);
-  holoTex.colorSpace = THREE.SRGBColorSpace;
-  const holo = new THREE.Mesh(
-    new THREE.PlaneGeometry(2.1, 1.05),
-    new THREE.MeshBasicMaterial({ map: holoTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }),
-  );
-  holo.position.y = 4.05;
-  holo.renderOrder = 3;
-  scene.add(holo);
-
+  /* ——— Tech band: the project's real stack runs around the plate (the title lives in the DOM) ——— */
   const bandCanvas = document.createElement("canvas");
   bandCanvas.width = 2048;
   bandCanvas.height = 64;
@@ -365,41 +460,21 @@ const createVault: SceneFactory<VaultState> = async (env, ctx, initial) => {
   bandTex.wrapS = THREE.RepeatWrapping;
   bandTex.anisotropy = 8;
   const techBand = new THREE.Mesh(
-    new THREE.CylinderGeometry(1.255, 1.255, 0.08, 128, 1, true),
+    new THREE.CylinderGeometry(1.18, 1.18, 0.07, 128, 1, true),
     new THREE.MeshBasicMaterial({ map: bandTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }),
   );
-  techBand.position.y = TOP - 0.065;
+  techBand.position.y = TOP + 0.16;
   scene.add(techBand);
 
   const paintLabels = (i: number) => {
     const item = initial.items[i];
     const hex = `#${new THREE.Color(ACCENT[item.accent]).getHexString()}`;
-    const g = holoCanvas.getContext("2d")!;
-    g.clearRect(0, 0, 512, 256);
-    g.textAlign = "center";
-    g.fillStyle = hex;
-    g.font = `400 80px ${display}`;
-    g.fillText(item.glyph, 256, 98);
-    g.fillStyle = "#e8eef2";
-    let size = 34;
-    do {
-      g.font = `500 ${size}px ${display}`;
-      size -= 2;
-    } while (size > 16 && g.measureText(item.name).width > 480);
-    g.fillText(item.name, 256, 162, 496);
-    g.fillStyle = hex;
-    g.fillRect(196, 184, 120, 2);
-    g.font = `500 18px ${mono}`;
-    g.fillStyle = "#9aabba";
-    g.fillText(`ARTIFACT ${String(i + 1).padStart(2, "0")} · FEATURED`, 256, 218);
-    holoTex.needsUpdate = true;
-
     const b = bandCanvas.getContext("2d")!;
     b.clearRect(0, 0, 2048, 64);
-    b.font = `500 30px ${mono}`;
+    b.font = `500 28px ${mono}`;
     b.fillStyle = hex;
     b.textBaseline = "middle";
-    const text = `${item.tech.join("  ·  ")}  ·  `;
+    const text = `${item.tech.join("  ■  ").toUpperCase()}  ■  `;
     let x = 0;
     while (x < 2048) {
       b.fillText(text, x, 33);
@@ -410,8 +485,8 @@ const createVault: SceneFactory<VaultState> = async (env, ctx, initial) => {
   paintLabels(initial.focus);
   let painted = initial.focus;
 
-  /* ——— Volumetric cone of the museum spot (no bloom) ——— */
-  const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 1.5, 6.3, 40, 1, true), volumeMaterial(0xffe2b0, 0.07));
+  /* ——— Volumetric cone of the gallery spot (no bloom) ——— */
+  const cone = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 1.5, 6.3, 40, 1, true), volumeMaterial(0xfff0d8, 0.07));
   cone.geometry.translate(0, -3.15, 0);
   cone.position.set(0.3, 7.6, 1.4);
   cone.lookAt(0, TOP, 0);
@@ -419,11 +494,11 @@ const createVault: SceneFactory<VaultState> = async (env, ctx, initial) => {
   scene.add(cone);
   const coneMat = cone.material as THREE.ShaderMaterial;
 
-  const motes = dustField(lite ? 30 : 60, { w: 2.2, h: 4.2, d: 2.2, y: 3.6 }, 0xffe7c4, 1.2, { rise: 0.04, seed: 5 });
+  const motes = dustField(lite ? 30 : 60, { w: 2.2, h: 4.2, d: 2.2, y: 3.6 }, 0xfff0d8, 1.2, { rise: 0.04, seed: 5 });
   scene.add(motes);
 
   if (!shadows) {
-    scene.add(lib.contactShadow(scene, [pedestal], { size: 4.4, height: 1.2, darkness: 1.4, blur: 3 }));
+    scene.add(lib.contactShadow(scene, [plinth], { size: 4.4, height: 1.2, darkness: 1.4, blur: 3 }));
   }
 
   const anchors = makeAnchors(1);
@@ -434,7 +509,7 @@ const createVault: SceneFactory<VaultState> = async (env, ctx, initial) => {
   let yaw = 0;
   let yawVel = 0;
   const open = new Spring(initial.open ? 1 : 0);
-  const gearA = new Spring(0);
+  const plateA = new Spring(0);
   const parX = new Spring(0);
 
   return {
@@ -455,16 +530,18 @@ const createVault: SceneFactory<VaultState> = async (env, ctx, initial) => {
         paintLabels(s.focus);
         painted = s.focus;
       }
-      const accent = artifacts[s.focus]?.color;
-      if (accent) coreLight.color.copy(accent);
+      const cur = artifacts[s.focus];
+      if (cur) coreLight.color.copy(cur.color);
 
-      const gT = -(s.focus / Math.max(1, s.items.length)) * Math.PI * 2;
-      gear.rotation.y = R ? gearA.snap(gT) : gearA.step(gT, 3.5, dt);
-      if (!gearA.settled(gT, 0.001)) busy = true;
+      const pT = (s.focus / Math.max(1, s.items.length)) * Math.PI * 2;
+      plate.rotation.y = R ? plateA.snap(pT) : plateA.step(pT, 3.5, dt);
+      if (!plateA.settled(pT, 0.001)) busy = true;
 
       const dx = c.drag.dx;
       c.drag.dx = 0;
       c.drag.dy = 0;
+      // Flat artifacts (cards, book, frames, record) sway to stay legible; volumes turn fully.
+      const flat = !!cur?.flat;
       if (dx) {
         yaw += dx * 0.01;
         yawVel = R ? 0 : (dx * 0.01) / Math.max(dt, 1 / 120);
@@ -472,29 +549,36 @@ const createVault: SceneFactory<VaultState> = async (env, ctx, initial) => {
       } else if (!c.drag.active && !R) {
         yawVel *= Math.exp(-2.5 * dt);
         if (Math.abs(yawVel) > 0.01) busy = true;
-        yaw += (yawVel + 0.22) * dt;
+        if (flat) {
+          const home = Math.round(yaw / (Math.PI * 2)) * Math.PI * 2 + Math.sin(t * 0.35) * 0.45;
+          yaw += yawVel * dt + (home - yaw) * Math.min(1, dt * 0.9);
+        } else yaw += (yawVel + 0.22) * dt;
       }
       holder.rotation.y = yaw;
-      artifacts.forEach((a) => (a.mesh.rotation.x = R ? 0.2 : Math.sin(t * 0.4) * 0.12));
+      artifacts.forEach((a) => {
+        a.root.rotation.x = R || a.flat ? 0 : Math.sin(t * 0.4) * 0.08;
+        if (a.spin && !R) a.spin.rotation.y = t * 0.9;
+      });
+      halo.rotation.set(Math.PI / 2 + (R ? 0.3 : 0.3 + Math.sin(t * 0.3) * 0.08), R ? 0 : t * 0.2, 0);
       techBand.rotation.y = R ? 0 : -t * 0.08;
 
       const o = R ? open.snap(s.open ? 1 : 0) : open.step(s.open ? 1 : 0, 4, dt);
       if (!open.settled(s.open ? 1 : 0, 0.002)) busy = true;
       coneMat.uniforms.uGain.value = 0.05 + o * 0.05;
       coneMat.uniforms.uTime.value = t;
-      spot.intensity = 90 + o * 50;
-      coreLight.intensity = 0.6 + o * 1.6;
-      artifacts.forEach((a) => (a.mat.emissiveIntensity = 0.12 + o * 0.16));
+      spot.intensity = 95 + o * 45;
+      coreLight.intensity = 0.6 + o * 1.8;
+      slitMat.opacity = 0.6 + o * 0.4;
+      artifacts.forEach((a) => a.glow.forEach((m) => (m.emissiveIntensity = (m.emissiveMap ? 0.12 : 0.18) + o * 0.22)));
       motes.material.uniforms.uTime.value = t;
       motes.material.uniforms.uPR.value = c.dpr;
 
       const px = R || !c.pointer.inside ? 0 : c.pointer.x;
       parX.step(px, 2, dt);
       if (!parX.settled(px, 0.002)) busy = true;
-      const dist = fitDistance(FOV, c.aspect, 4.9, 5.6);
-      camera.position.set(parX.x * 0.5, 2.95, dist);
-      camera.lookAt(0, 2.15, 0);
-      holo.quaternion.copy(camera.quaternion);
+      const dist = fitDistance(FOV, c.aspect, 5.2, 5.8);
+      camera.position.set(parX.x * 0.5, 2.85, dist);
+      camera.lookAt(0, 2.25, 0);
       camera.updateMatrixWorld();
 
       world.set(0, ART_Y, 0);

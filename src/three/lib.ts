@@ -192,6 +192,20 @@ const SPECS = {
       }
       vec3 orm(vec2 uv, float h){ return vec3(mix(0.5, 1.0, panel(uv)), 0.3 + 0.12 * brush(uv) + 0.1 * pfbm(uv, vec2(4.0), 3), 1.0); }`,
   },
+  concrete: {
+    normal: 3,
+    glsl: /* glsl */ `
+      float form(vec2 uv){ vec2 g = fract(uv * vec2(1.0, 6.0)); return smoothstep(0.0, 0.015, min(g.y, 1.0 - g.y)); }
+      float pores(vec2 uv){ vec2 v = pvoronoi(uv, vec2(48.0)); return smoothstep(0.0, 0.09, v.x); }
+      float height(vec2 uv){ return form(uv) * 0.45 + pores(uv) * 0.3 + pfbm(uv, vec2(14.0), 4) * 0.25; }
+      vec3 albedo(vec2 uv, float h){
+        float n = pfbm(uv, vec2(5.0), 5);
+        vec3 c = mix(vec3(0.15, 0.155, 0.16), vec3(0.32, 0.32, 0.315), n);
+        c *= mix(0.5, 1.0, pores(uv)) * mix(0.72, 1.0, form(uv));
+        return c * (0.9 + 0.1 * pfbm(uv * vec2(1.0, 6.0), vec2(1.0, 6.0), 3));
+      }
+      vec3 orm(vec2 uv, float h){ return vec3(mix(0.45, 1.0, pores(uv)), 0.86, 0.0); }`,
+  },
   machined: {
     normal: 0.6,
     glsl: /* glsl */ `
@@ -228,6 +242,22 @@ export class MaterialLibrary {
     readonly tier: Tier,
   ) {
     this.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  }
+
+  /** Frees every shared texture, bake target and material (tier change / lost context). */
+  dispose() {
+    for (const m of this.mats.values()) m.dispose();
+    for (const rt of this.targets) rt.dispose();
+    this.roomTex?.dispose();
+    this.studioTex?.dispose();
+    this.leafTex?.dispose();
+    this.glowTex?.dispose();
+    void this.skyTex?.then((t) => t.dispose(), () => undefined);
+    this.mats.clear();
+    this.maps.clear();
+    this.targets = [];
+    this.roomTex = this.studioTex = this.leafTex = this.glowTex = null;
+    this.skyTex = null;
   }
 
   /** Neutral studio reflections (shared PMREM). */
@@ -360,7 +390,7 @@ export class MaterialLibrary {
   }
 
   /** Cached shared material. Scenes must clone() before animating material properties. */
-  get(key: "bronze" | "gold" | "goldPolished" | "marble" | "obsidian" | "bark" | "rock" | "moss" | "tiles" | "steel" | "machined") {
+  get(key: "bronze" | "gold" | "goldPolished" | "marble" | "obsidian" | "bark" | "rock" | "moss" | "tiles" | "steel" | "machined" | "concrete") {
     const hit = this.mats.get(key);
     if (hit) return hit as THREE.MeshStandardMaterial;
     let m: THREE.MeshStandardMaterial;
@@ -395,6 +425,9 @@ export class MaterialLibrary {
         break;
       case "rock":
         m = this.pbr("rock", { metalness: 0, normalScale: new THREE.Vector2(1.3, 1.3) });
+        break;
+      case "concrete":
+        m = this.pbr("concrete", { metalness: 0, envMapIntensity: 0.6, normalScale: new THREE.Vector2(0.9, 0.9) });
         break;
       case "moss":
         m = this.pbr("moss", { metalness: 0 });

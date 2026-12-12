@@ -1,44 +1,35 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { PORTFOLIO_INTRO_STORAGE_KEY, PortfolioIntro } from "./PortfolioIntro";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { ArchiveSync, MythosLoader } from "./MythosLoader";
+import { boot } from "@/lib/boot";
 
 type Props = {
   children: React.ReactNode;
 };
 
-function shouldSkipIntro(): boolean {
-  if (typeof window === "undefined") return false;
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return true;
-  return sessionStorage.getItem(PORTFOLIO_INTRO_STORAGE_KEY) === "1";
-}
-
+/**
+ * The loader is server-rendered on top of the real page, so the Gateway mounts and compiles
+ * underneath it; the page is only made inert from the client so it stays usable without JS.
+ */
 export function PortfolioShell({ children }: Props) {
-  const [phase, setPhase] = useState<"pending" | "intro" | "done">("pending");
-  const [unveil, setUnveil] = useState(false);
+  // A remount after entry (hot reload, error boundary) must not bring the loader back.
+  const [loading, setLoading] = useState(() => boot.get().phase !== "entered");
+  const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    setPhase(shouldSkipIntro() ? "done" : "intro");
-  }, []);
+    const el = rootRef.current;
+    if (!el) return;
+    el.inert = loading;
+  }, [loading]);
 
-  useEffect(() => {
-    if (phase !== "done") return;
-    const id = window.requestAnimationFrame(() => setUnveil(true));
-    return () => window.cancelAnimationFrame(id);
-  }, [phase]);
-
-  const onIntroComplete = useCallback(() => setPhase("done"), []);
-
-  const introDone = phase === "done";
-  const showIntro = phase === "intro";
+  const onDone = useCallback(() => setLoading(false), []);
 
   return (
     <>
-      {showIntro ? <PortfolioIntro onComplete={onIntroComplete} /> : null}
-      <div
-        className={`portfolio-unveil-root transition-opacity duration-700 ease-out ${introDone ? "opacity-100" : "opacity-0"} ${unveil ? "portfolio-unveil-active" : ""}`}
-        aria-hidden={!introDone}
-      >
+      {loading ? <MythosLoader onDone={onDone} /> : null}
+      <ArchiveSync />
+      <div ref={rootRef} className="portfolio-root">
         {children}
       </div>
     </>

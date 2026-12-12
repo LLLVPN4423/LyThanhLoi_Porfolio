@@ -16,11 +16,13 @@ import {
   prepareScene,
   profile,
   projectTo,
+  renderStage,
   scaleUV,
 } from "../kit";
 import type { SceneFactory } from "../types";
 
-export type GatewayState = { armed: boolean; entered: boolean };
+/** `arrived` is false while the opening sequence covers the page: the camera waits inside the portal. */
+export type GatewayState = { armed: boolean; entered: boolean; arrived: boolean };
 
 const BG = 0x06090f;
 const FOV = 34;
@@ -484,8 +486,6 @@ const createGateway: SceneFactory<GatewayState> = async (env, ctx) => {
   ctx.anchors = anchors;
   const portalWorld = new THREE.Vector3();
   const look = new THREE.Vector3();
-  const tanH = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
-
   let t = 0;
   const power = new Spring(0.85);
   const spin = new Spring(0.12);
@@ -493,6 +493,8 @@ const createGateway: SceneFactory<GatewayState> = async (env, ctx) => {
   const camX = new Spring(0);
   const camY = new Spring(0);
   const scrollS = new Spring(0);
+  const arrive = new Spring(0);
+  let primed = false;
   const ringA = [0, 0, 0];
 
   return {
@@ -502,13 +504,19 @@ const createGateway: SceneFactory<GatewayState> = async (env, ctx) => {
       const wide = c.width >= 900;
       let busy = false;
 
-      const tp = s.entered ? 3 : s.armed ? 1.6 : 0.85;
+      const ta = s.arrived ? 1 : 0;
+      if (!primed) {
+        primed = true;
+        arrive.snap(ta);
+      }
+      const ar = R ? arrive.snap(ta) : arrive.step(ta, 2.1, dt);
+      const tp = s.entered ? 3 : s.armed ? 1.6 : 0.85 + (1 - ar) * 1.6;
       const p = R ? power.snap(tp) : power.step(tp, 4, dt);
-      const ts = R ? 0 : s.armed || s.entered ? 0.85 : 0.12;
+      const ts = R ? 0 : s.armed || s.entered ? 0.85 : 0.12 + (1 - ar) * 0.6;
       const sp = R ? spin.snap(ts) : spin.step(ts, 3, dt);
       const te = s.entered ? 1 : 0;
       const en = R ? enter.snap(te) : enter.step(te, 3, dt);
-      if (!power.settled(tp, 0.005) || !spin.settled(ts, 0.005) || !enter.settled(te, 0.002)) busy = true;
+      if (!power.settled(tp, 0.005) || !spin.settled(ts, 0.005) || !enter.settled(te, 0.002) || !arrive.settled(ta, 0.002)) busy = true;
       ringA[0] += sp * dt;
       ringA[1] += sp * 0.7 * dt;
       ringA[2] -= sp * 0.55 * dt;
@@ -523,12 +531,10 @@ const createGateway: SceneFactory<GatewayState> = async (env, ctx) => {
       dust.material.uniforms.uTime.value = t;
       dust.material.uniforms.uPR.value = c.dpr;
 
-      // Framing: arch sits right of the editorial title on wide screens, above it on narrow ones.
-      const d0 = wide ? 6.4 / tanH : fitDistance(FOV, c.aspect, 9.4, 11.6);
-      if (wide) {
-        const shift = THREE.MathUtils.clamp(0.06 + (c.aspect - 1.2) * 0.14, 0.06, 0.2);
-        camera.setViewOffset(c.width, c.height, -c.width * shift, 0, c.width, c.height);
-      } else camera.clearViewOffset();
+      // Framing: the arch is the centred monument; editorial type is layered around it in the DOM.
+      // Wide: hold a 13.8-unit-tall view, but pull back on squarer screens (4:3, 5:4) so the
+      // arch keeps to the centre ~40% and the side columns of type stay clear of it.
+      const d0 = wide || c.aspect > 1.6 ? fitDistance(FOV, c.aspect, 23.5, 13.8) : fitDistance(FOV, c.aspect, 9.4, 11.6);
 
       const px = R ? 0 : c.pointer.x;
       const py = R ? 0 : c.pointer.y;
@@ -538,7 +544,7 @@ const createGateway: SceneFactory<GatewayState> = async (env, ctx) => {
       if (R) scrollS.snap(sc);
       else scrollS.step(sc, 6, dt);
       if (!camX.settled(px, 0.002) || !camY.settled(py, 0.002) || !scrollS.settled(sc, 0.002)) busy = true;
-      const push = scrollS.x * 0.3 + en * 0.55;
+      const push = scrollS.x * 0.3 + en * 0.55 + (1 - ar) * 0.42;
       camera.position.set(camX.x * 0.9, 2.6 + camY.x * 0.45 + push * 2.4, d0 * (1 - push));
       look.set(0, 4.9 + push * (portalY - 4.9) * 0.85, 0);
       camera.lookAt(look);
@@ -551,8 +557,9 @@ const createGateway: SceneFactory<GatewayState> = async (env, ctx) => {
     idleHz: 30,
     scrollLinked: true,
     render(r) {
-      r.setClearColor(BG, 1);
-      r.render(scene, camera);
+      // Transparent clear: the realm's giant typography sits behind the architecture.
+      // Fog still resolves to BG, which matches the section ground colour.
+      renderStage(r, scene, camera, BG);
     },
     resize(w, h) {
       camera.aspect = w / h;

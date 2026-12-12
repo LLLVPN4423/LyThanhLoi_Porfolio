@@ -1,0 +1,1564 @@
+/* MYTHOS — opening sequence. Pure DOM/SVG/CSS so it paints before three.js downloads.
+   --p (0…1) is real weighted completion of the entry tasks; stage classes (is-dormant →
+   is-opening) follow it and the boot phase. Composition is decided by the viewport
+   (media queries below); effect richness by html[data-q] (the quality tier). */
+
+body:has(.mythos-loader) {
+  overflow: hidden;
+}
+
+.mythos-loader {
+  --p: 0;
+  --mx: 0;
+  --my: 0;
+  --align: clamp(0, calc((var(--p) - 0.3) / 0.3), 1);
+  --ml-size: min(66vmin, 760px);
+  --ml-cx: 60%;
+  --ml-cy: 47%;
+  --ml-hz: calc(var(--ml-cy) + var(--ml-size) * 0.52);
+  --ml-pad: max(clamp(1.25rem, 4vw, 4.5rem), env(safe-area-inset-left));
+  --ml-pad-r: max(clamp(1.25rem, 4vw, 4.5rem), env(safe-area-inset-right));
+  --ml-ink: #eef1f6;
+  --ml-gold: #ffd6a0;
+  --ml-amber: #ffb86b;
+  --ml-cyan: #7fe3f5;
+  --ml-violet: #9b8beb;
+  --ml-node-r: calc(var(--ml-size) * 0.395);
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  color: var(--ml-ink);
+  font-family: var(--font-gateway), var(--font-display);
+  isolation: isolate;
+}
+
+.mythos-loader.is-ready,
+.mythos-loader.is-opening {
+  --align: 1;
+}
+
+/* ——— Veil: everything except the portal; it irises open around the portal on entry ——— */
+.ml-veil {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #04060b;
+}
+
+.mythos-loader.is-entering .ml-veil {
+  -webkit-mask-image: radial-gradient(circle at var(--ml-ix, 50%) var(--ml-iy, 50%), transparent var(--ml-iris, 0px), #000 calc(var(--ml-iris, 0px) + 18vmin));
+  mask-image: radial-gradient(circle at var(--ml-ix, 50%) var(--ml-iy, 50%), transparent var(--ml-iris, 0px), #000 calc(var(--ml-iris, 0px) + 18vmin));
+}
+
+.ml-scene {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.ml-scene > * {
+  position: absolute;
+}
+
+/* Sky: night zenith → violet haze at the horizon, a cool nebula behind the portal. */
+.ml-sky {
+  inset: 0;
+  background:
+    radial-gradient(ellipse 42% 30% at var(--ml-cx) calc(var(--ml-cy) - 6%), rgba(155, 139, 235, 0.16), transparent 70%),
+    radial-gradient(ellipse 30% 18% at 22% 18%, rgba(127, 227, 245, 0.06), transparent 70%),
+    linear-gradient(
+      180deg,
+      #03050a 0%,
+      #060913 30%,
+      #0e1226 calc(var(--ml-hz) - 18%),
+      #1d1a36 calc(var(--ml-hz) - 5%),
+      #2b2442 var(--ml-hz),
+      #07080d calc(var(--ml-hz) + 0.5%),
+      #05060a 100%
+    );
+}
+
+.ml-layer {
+  inset: 0;
+  transition: opacity 1.4s ease;
+}
+
+.ml-layer.is-celestial {
+  transform: translate3d(calc(var(--mx) * -4px), calc(var(--my) * -2px), 0);
+  opacity: 0.55;
+}
+
+.mythos-loader:not(.is-dormant) .ml-layer.is-celestial {
+  opacity: 1;
+}
+
+.ml-celestial {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  top: 0;
+  height: var(--ml-hz);
+}
+
+.ml-stars circle {
+  fill: #e4e9ff;
+}
+
+.ml-meridian path,
+.ml-meridian line {
+  fill: none;
+  stroke: rgba(255, 214, 160, 0.12);
+  stroke-width: 1;
+}
+
+.ml-meridian line.is-major {
+  stroke: rgba(255, 214, 160, 0.3);
+}
+
+.ml-constellation path {
+  fill: none;
+  stroke: rgba(220, 226, 255, 0.22);
+  stroke-width: 0.8;
+  stroke-dasharray: 3 4;
+}
+
+.ml-constellation circle {
+  fill: #fff6e1;
+}
+
+.ml-planet-ring {
+  fill: none;
+  stroke: rgba(220, 210, 255, 0.28);
+  stroke-width: 2;
+}
+
+.ml-moon {
+  opacity: 0.85;
+}
+
+/* Monumental skyline in two depths; the lit copy warms as the architecture is lit. */
+.ml-layer.is-far {
+  transform: translate3d(calc(var(--mx) * -9px), calc(var(--my) * -3px), 0);
+  opacity: 0.4;
+}
+
+.mythos-loader:not(.is-dormant) .ml-layer.is-far {
+  opacity: 1;
+}
+
+.ml-skyline {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  bottom: calc(100% - var(--ml-hz));
+}
+
+.ml-skyline.is-far {
+  height: max(calc(var(--ml-size) * 0.55), 26.5vw);
+}
+
+.ml-skyline.is-mid {
+  height: max(calc(var(--ml-size) * 0.3), 16vw);
+  bottom: calc(100% - var(--ml-hz) - 1px);
+}
+
+.ml-far-base {
+  fill: #0a0d17;
+  stroke: rgba(220, 226, 255, 0.12);
+  stroke-width: 1;
+}
+
+.ml-far-lit {
+  opacity: 0;
+  transition: opacity 2s ease;
+}
+
+.ml-windows rect {
+  fill: var(--ml-amber);
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+
+.ml-halo-ring {
+  fill: none;
+  stroke: rgba(127, 227, 245, 0.28);
+  stroke-width: 1.2;
+  opacity: 0;
+  transition: opacity 1.2s ease;
+}
+
+.mythos-loader:not(.is-dormant):not(.is-structures) .ml-halo-ring {
+  opacity: 1;
+}
+
+.ml-mid-base {
+  fill: #07090f;
+}
+
+.ml-mid-edge {
+  fill: rgba(255, 214, 160, 0.14);
+}
+
+.ml-fog {
+  left: 0;
+  right: 0;
+  top: calc(var(--ml-hz) - var(--ml-size) * 0.3);
+  height: calc(var(--ml-size) * 0.42);
+  background:
+    linear-gradient(180deg, transparent, rgba(110, 120, 170, 0.1) 45%, rgba(150, 140, 200, 0.14) 62%, transparent),
+    radial-gradient(ellipse 50% 60% at var(--ml-cx) 60%, rgba(255, 214, 160, calc(var(--p) * 0.12)), transparent 70%);
+}
+
+/* Reflective plaza below the horizon: receding joints + the portal's glow mirrored. */
+.ml-plaza {
+  left: 0;
+  right: 0;
+  top: var(--ml-hz);
+  bottom: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse calc(var(--ml-size) * 0.5) 70% at var(--ml-cx) 0%, rgba(255, 220, 170, calc(0.05 + var(--p) * 0.16)), transparent 72%);
+}
+
+.ml-plaza::before {
+  content: "";
+  position: absolute;
+  left: -40%;
+  right: -40%;
+  top: 0;
+  height: 160%;
+  transform: perspective(600px) rotateX(70deg);
+  transform-origin: 50% 0;
+  background:
+    linear-gradient(rgba(255, 214, 160, 0.14) 1px, transparent 1px) 0 0 / 100% 56px,
+    linear-gradient(90deg, rgba(220, 226, 255, 0.08) 1px, transparent 1px) 0 0 / 56px 100%;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 30%);
+  mask-image: linear-gradient(180deg, transparent, #000 30%);
+  opacity: calc(0.35 + var(--p) * 0.5);
+}
+
+.ml-plaza::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--ml-cx) - var(--ml-size) * 0.05);
+  width: calc(var(--ml-size) * 0.1);
+  top: 0;
+  height: 80%;
+  background: linear-gradient(180deg, rgba(255, 236, 200, calc(var(--p) * 0.35)), transparent);
+  transition: opacity 1s ease;
+}
+
+/* Restrained volumetric light: three shafts from high left, only once the architecture is lit. */
+.ml-shafts {
+  inset: 0;
+  opacity: 0;
+  transition: opacity 2.4s ease;
+  background:
+    linear-gradient(112deg, transparent 32%, rgba(255, 226, 180, 0.07) 36%, transparent 41%),
+    linear-gradient(112deg, transparent 44%, rgba(255, 226, 180, 0.05) 47%, transparent 51%),
+    linear-gradient(112deg, transparent 54%, rgba(200, 220, 255, 0.04) 56%, transparent 60%);
+  -webkit-mask-image: radial-gradient(ellipse 60% 70% at var(--ml-cx) 30%, #000 30%, transparent 80%);
+  mask-image: radial-gradient(ellipse 60% 70% at var(--ml-cx) 30%, #000 30%, transparent 80%);
+}
+
+/* Frame: pylons, lintel and dais, anchored to the portal so every layout keeps it. */
+.ml-layer.is-frame {
+  transform: translate3d(calc(var(--mx) * -14px), calc(var(--my) * -5px), 0);
+  opacity: 0.3;
+}
+
+.mythos-loader:not(.is-dormant) .ml-layer.is-frame {
+  opacity: 0.75;
+}
+
+.ml-frame {
+  position: absolute;
+  left: calc(var(--ml-cx) - var(--ml-size));
+  top: calc(var(--ml-cy) - var(--ml-size) * 0.76);
+  width: calc(var(--ml-size) * 2);
+  height: calc(var(--ml-size) * 1.6);
+  overflow: visible;
+}
+
+.ml-dais ellipse {
+  fill: #0a0c12;
+  stroke: rgba(255, 214, 160, 0.16);
+  stroke-width: 1.2;
+  transition: stroke 1.2s ease;
+}
+
+.ml-lintel {
+  fill: none;
+  stroke: url(#ml-chrome);
+  stroke-width: 7;
+  opacity: 0.55;
+}
+
+.ml-lintel.is-inner {
+  stroke-width: 1.5;
+  opacity: 0.4;
+}
+
+.ml-keystone {
+  fill: url(#ml-bronze);
+  opacity: 0.8;
+}
+
+.ml-pylon-groove {
+  stroke: rgba(255, 214, 160, 0.12);
+  stroke-width: 1.5;
+}
+
+.ml-pylon-text {
+  fill: rgba(255, 214, 160, 0.4);
+  font-family: var(--font-mono);
+  font-size: 16px;
+  letter-spacing: 0.6em;
+}
+
+.ml-cells rect {
+  fill: #140f0a;
+  stroke: rgba(255, 184, 107, 0.35);
+  stroke-width: 1;
+  transition:
+    fill 0.6s ease,
+    stroke 0.6s ease;
+}
+
+.ml-cells rect.is-on {
+  fill: var(--ml-amber);
+  stroke: #ffe1b8;
+}
+
+.ml-pylon-cap {
+  opacity: 0.55;
+  transition: opacity 1.2s ease;
+}
+
+/* Foreground fragments: the nearest plane, so they move most. */
+.ml-layer.is-fore {
+  transform: translate3d(calc(var(--mx) * -26px), calc(var(--my) * -8px), 0);
+}
+
+.ml-fore {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.ml-fore path {
+  fill: #020306;
+}
+
+.ml-fore .ml-fore-cap {
+  fill: #0a0c12;
+  stroke: rgba(255, 214, 160, 0.1);
+}
+
+.ml-motes {
+  inset: 0;
+  display: none;
+}
+
+.ml-motes i {
+  position: absolute;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #fff2cf;
+  opacity: 0;
+  animation: ml-mote 18s linear infinite;
+}
+
+.ml-motes i:nth-child(1) { left: 18%; top: 62%; animation-delay: -2s; }
+.ml-motes i:nth-child(2) { left: 26%; top: 48%; animation-delay: -9s; animation-duration: 22s; }
+.ml-motes i:nth-child(3) { left: 34%; top: 70%; animation-delay: -5s; }
+.ml-motes i:nth-child(4) { left: 44%; top: 56%; animation-delay: -14s; animation-duration: 24s; }
+.ml-motes i:nth-child(5) { left: 52%; top: 76%; animation-delay: -1s; }
+.ml-motes i:nth-child(6) { left: 58%; top: 44%; animation-delay: -11s; animation-duration: 20s; }
+.ml-motes i:nth-child(7) { left: 64%; top: 66%; animation-delay: -6s; }
+.ml-motes i:nth-child(8) { left: 71%; top: 52%; animation-delay: -16s; animation-duration: 26s; }
+.ml-motes i:nth-child(9) { left: 77%; top: 72%; animation-delay: -3s; }
+.ml-motes i:nth-child(10) { left: 83%; top: 58%; animation-delay: -12s; animation-duration: 21s; }
+.ml-motes i:nth-child(11) { left: 88%; top: 68%; animation-delay: -8s; }
+.ml-motes i:nth-child(12) { left: 12%; top: 54%; animation-delay: -15s; animation-duration: 23s; }
+
+/* Stage lighting: structures → core → lit. */
+.mythos-loader:is(.is-lit, .is-ready, .is-opening) .ml-far-lit {
+  opacity: 1;
+}
+
+.mythos-loader:is(.is-lit, .is-ready, .is-opening) .ml-windows rect {
+  opacity: 0.85;
+}
+
+.mythos-loader:is(.is-lit, .is-ready, .is-opening) .ml-shafts {
+  opacity: 1;
+}
+
+.mythos-loader:is(.is-lit, .is-ready, .is-opening) .ml-layer.is-frame {
+  opacity: 1;
+}
+
+.mythos-loader:is(.is-lit, .is-ready, .is-opening) .ml-pylon-cap {
+  opacity: 1;
+}
+
+.mythos-loader:is(.is-lit, .is-ready, .is-opening) .ml-dais ellipse {
+  stroke: rgba(255, 214, 160, 0.42);
+}
+
+/* ——— Typography ——— */
+.ml-mast {
+  position: absolute;
+  top: max(1.4rem, env(safe-area-inset-top));
+  left: var(--ml-pad);
+  right: var(--ml-pad-r);
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 1rem;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+}
+
+.ml-brand {
+  margin: 0;
+  color: var(--ml-gold);
+  white-space: nowrap;
+}
+
+.ml-brand span {
+  color: rgba(238, 241, 246, 0.55);
+}
+
+.ml-seal {
+  margin: 0;
+  display: flex;
+  gap: 1.2rem;
+  color: rgba(238, 241, 246, 0.5);
+  text-align: right;
+}
+
+.ml-tier {
+  color: var(--ml-cyan);
+  white-space: nowrap;
+}
+
+.ml-info {
+  position: absolute;
+  left: var(--ml-pad);
+  bottom: max(2.5rem, 8svh, env(safe-area-inset-bottom));
+  width: min(26rem, 28vw);
+  container-type: inline-size;
+}
+
+/* Legibility scrim over the architecture, never a box. */
+.ml-info::before {
+  content: "";
+  position: absolute;
+  inset: -3rem -4rem -2rem -6rem;
+  z-index: -1;
+  background: radial-gradient(ellipse 60% 60% at 40% 55%, rgba(4, 6, 11, 0.72), transparent 75%);
+  pointer-events: none;
+}
+
+.ml-kicker {
+  margin: 0 0 0.8rem;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--ml-gold);
+}
+
+.ml-numeral {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.2rem;
+  height: 2.2rem;
+  padding: 0 0.4rem;
+  border: 1px solid rgba(255, 214, 160, 0.45);
+  border-radius: 999px;
+  font-family: var(--font-carved, var(--font-display));
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+}
+
+.ml-title {
+  margin: 0;
+  font-weight: 300;
+  font-size: clamp(1.9rem, 12.5cqi, 4.4rem);
+  line-height: 0.98;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  animation: ml-title-in 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+.ml-sub {
+  margin: 1rem 0 0;
+  max-width: 26rem;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: rgba(238, 241, 246, 0.72);
+}
+
+.ml-rail {
+  display: flex;
+  gap: 0.35rem;
+  margin: 1.4rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: 0.55rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.ml-rail li {
+  flex: 1;
+  min-width: 0;
+  padding-top: 0.5rem;
+  border-top: 1px solid rgba(220, 226, 255, 0.16);
+  color: rgba(238, 241, 246, 0.36);
+  transition:
+    color 0.6s ease,
+    border-color 0.6s ease;
+}
+
+.ml-rail li.is-now {
+  flex: 2.6;
+}
+
+.ml-rail li.is-done {
+  border-color: rgba(255, 214, 160, 0.55);
+  color: rgba(255, 214, 160, 0.7);
+}
+
+.ml-rail li.is-now {
+  border-color: var(--ml-cyan);
+  color: var(--ml-ink);
+}
+
+.ml-rail-num {
+  display: block;
+  font-family: var(--font-carved, var(--font-display));
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+}
+
+.ml-rail-name {
+  display: block;
+  margin-top: 0.2rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@container (max-width: 26rem) {
+  .ml-rail li:not(.is-now) .ml-rail-name {
+    visibility: hidden;
+  }
+}
+
+.ml-readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 1.2rem;
+  margin: 1.1rem 0 0;
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.ml-count {
+  color: var(--ml-gold);
+}
+
+.ml-pct {
+  color: rgba(238, 241, 246, 0.6);
+}
+
+.ml-current {
+  margin: 0.5rem 0 0;
+  min-height: 1.2em;
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ml-cyan);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ml-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.ml-ledger-toggle,
+.ml-skip {
+  min-height: 2.5rem;
+  padding: 0 1rem;
+  border: 1px solid rgba(220, 226, 255, 0.24);
+  border-radius: 999px;
+  background: rgba(6, 9, 15, 0.6);
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: rgba(238, 241, 246, 0.75);
+  cursor: pointer;
+}
+
+.ml-skip {
+  border-color: rgba(255, 214, 160, 0.6);
+  color: var(--ml-gold);
+  animation: ml-fade-in 0.6s ease both;
+}
+
+.ml-ledger-toggle:hover,
+.ml-ledger-toggle:focus-visible,
+.ml-skip:hover,
+.ml-skip:focus-visible {
+  outline: none;
+  border-color: var(--ml-cyan);
+  color: var(--ml-ink);
+}
+
+/* Ledger: the honest list of what is being prepared, grouped by priority. Subordinate. */
+.ml-ledger {
+  position: absolute;
+  right: var(--ml-pad-r);
+  top: 50%;
+  width: min(18rem, 24vw);
+  max-height: calc(100svh - 9rem);
+  overflow: auto;
+  display: grid;
+  gap: 1rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid rgba(220, 226, 255, 0.12);
+  border-radius: 0.9rem;
+  background: rgba(5, 7, 12, 0.82);
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.06em;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate(0.75rem, -50%);
+  transition:
+    opacity 0.4s ease,
+    transform 0.4s ease,
+    visibility 0s linear 0.4s;
+}
+
+.ml-ledger.is-open {
+  opacity: 1;
+  visibility: visible;
+  transform: translate(0, -50%);
+  transition:
+    opacity 0.4s ease,
+    transform 0.4s ease;
+}
+
+.ml-ledger-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.55rem;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--ml-gold);
+}
+
+.ml-ledger-close {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin: -0.6rem -0.6rem -0.6rem 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 1.1rem;
+  color: rgba(238, 241, 246, 0.7);
+  cursor: pointer;
+}
+
+.ml-ledger-close:hover,
+.ml-ledger-close:focus-visible {
+  outline: none;
+  color: var(--ml-ink);
+  background: rgba(220, 226, 255, 0.08);
+}
+
+.ml-group h2 {
+  margin: 0 0 0.45rem;
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid rgba(220, 226, 255, 0.14);
+  font-size: 0.52rem;
+  font-weight: 500;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  color: rgba(238, 241, 246, 0.55);
+}
+
+.ml-group ol {
+  display: grid;
+  gap: 0.26rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ml-group li {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.7rem;
+  color: rgba(238, 241, 246, 0.42);
+  transition: color 0.4s ease;
+}
+
+.ml-group li::before {
+  content: "";
+  flex: none;
+  width: 5px;
+  height: 5px;
+  margin-top: 0.38em;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+
+.ml-task {
+  flex: 1;
+  min-width: 0;
+}
+
+.ml-task-state {
+  flex: none;
+  text-align: right;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+.ml-group li.is-active {
+  color: var(--ml-cyan);
+}
+
+.ml-group li.is-active::before {
+  background: currentColor;
+}
+
+.ml-group li.is-done {
+  color: rgba(238, 241, 246, 0.86);
+}
+
+.ml-group li.is-done::before {
+  background: var(--ml-gold);
+  border-color: var(--ml-gold);
+}
+
+.ml-group li.is-failed {
+  color: #ffb39a;
+}
+
+.ml-group li.is-skipped {
+  color: rgba(238, 241, 246, 0.3);
+}
+
+.ml-group.is-g2,
+.ml-group.is-g3 {
+  opacity: 0.72;
+}
+
+.ml-net,
+.ml-honest {
+  margin: 0;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(238, 241, 246, 0.5);
+}
+
+.ml-honest {
+  color: rgba(238, 241, 246, 0.32);
+}
+
+.mythos-loader.is-entering .ml-mast,
+.mythos-loader.is-entering .ml-info,
+.mythos-loader.is-entering .ml-ledger {
+  opacity: 0;
+  transition: opacity 0.35s ease;
+}
+
+/* ——— Portal mechanism ——— */
+.ml-portal {
+  position: absolute;
+  left: calc(var(--ml-cx) - var(--ml-size) / 2);
+  top: calc(var(--ml-cy) - var(--ml-size) / 2);
+  width: var(--ml-size);
+  height: var(--ml-size);
+  perspective: calc(var(--ml-size) * 2.6);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+
+.ml-rig {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: rotateX(calc(12deg + var(--my) * -6deg)) rotateY(calc(var(--mx) * 9deg));
+}
+
+/* Drum: stacked bronze rims between plate and dial give the portal real thickness. */
+.ml-drum {
+  inset: 0;
+  transform-style: preserve-3d;
+}
+
+.ml-drum i {
+  position: absolute;
+  inset: 1%;
+  border-radius: 50%;
+  border: calc(var(--ml-size) * 0.006) solid #5a3f1e;
+}
+
+.ml-drum i:nth-child(1) {
+  transform: translateZ(calc(var(--ml-size) * -0.03));
+  border-color: #8a6430;
+}
+
+.ml-drum i:nth-child(2) {
+  transform: translateZ(calc(var(--ml-size) * -0.06));
+}
+
+.ml-drum i:nth-child(3) {
+  transform: translateZ(calc(var(--ml-size) * -0.09));
+  border-color: #3b2a14;
+}
+
+.ml-drum i:nth-child(4) {
+  transform: translateZ(calc(var(--ml-size) * -0.115));
+  border-color: #241a0d;
+}
+
+.ml-rig > * {
+  position: absolute;
+}
+
+/* Dark stone back plate with a bronze bevel ring. */
+.ml-plate {
+  inset: 1.5%;
+  border-radius: 50%;
+  transform: translateZ(calc(var(--ml-size) * -0.12));
+  background:
+    radial-gradient(circle at 50% 50%, rgba(10, 12, 20, 0.2) 0 38%, transparent 38.5%),
+    radial-gradient(circle at 38% 30%, #1a1e2b, #0b0d14 58%, #050609 100%);
+  box-shadow:
+    0 0 0 1px rgba(255, 214, 160, 0.18),
+    0 calc(var(--ml-size) * 0.05) calc(var(--ml-size) * 0.12) rgba(0, 0, 0, 0.6);
+}
+
+.ml-plate::before {
+  content: "";
+  position: absolute;
+  inset: -1.5%;
+  border-radius: 50%;
+  background: conic-gradient(from 210deg, #4a3218, #ffe3b0 12%, #a87a3e 26%, #2a1c0e 40%, #c99b54 58%, #fff1d6 66%, #6b4a22 80%, #4a3218);
+  -webkit-mask: radial-gradient(circle, transparent 69%, #000 69.4%, #000 71.4%, transparent 71.8%, transparent 96.6%, #000 97%, #000 99.4%, transparent 99.8%);
+  mask: radial-gradient(circle, transparent 69%, #000 69.4%, #000 71.4%, transparent 71.8%, transparent 96.6%, #000 97%, #000 99.4%, transparent 99.8%);
+  opacity: 0.85;
+}
+
+.ml-dial {
+  inset: 0;
+  transform: translateZ(calc(var(--ml-size) * -0.04));
+}
+
+.ml-dial svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  animation: ml-spin 200s linear infinite;
+}
+
+.ml-ring-outer {
+  fill: none;
+  stroke: rgba(220, 226, 255, 0.2);
+  stroke-width: 0.6;
+}
+
+.ml-ticks line {
+  stroke: rgba(220, 226, 255, 0.32);
+  stroke-width: 0.6;
+}
+
+.ml-ticks line.is-major {
+  stroke: rgba(255, 214, 160, 0.85);
+  stroke-width: 1;
+}
+
+.ml-bearing {
+  fill: rgba(238, 241, 246, 0.5);
+  font-family: var(--font-mono);
+  font-size: 7px;
+  letter-spacing: 0.12em;
+}
+
+.ml-cellband rect {
+  fill: rgba(255, 184, 107, calc(0.12 + var(--p) * 0.5));
+  transition: fill 0.8s ease;
+}
+
+.ml-cellband rect.is-gap {
+  fill: rgba(220, 226, 255, 0.08);
+}
+
+/* Three orbital systems on their own axes. The outer element carries alignment (driven
+   by real progress), the inner one a slow mechanical spin. */
+.ml-orbits {
+  inset: 15%;
+  transform-style: preserve-3d;
+}
+
+.ml-orbit {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 1.4s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.ml-orbit:nth-child(1) {
+  transform: translateZ(calc(var(--ml-size) * 0.05)) rotateX(calc((1 - var(--align)) * 72deg)) rotateY(calc((1 - var(--align)) * 18deg));
+}
+
+.ml-orbit:nth-child(2) {
+  inset: 8%;
+  transform: rotateY(calc((1 - var(--align)) * 66deg)) rotateZ(calc((1 - var(--align)) * 40deg));
+}
+
+.ml-orbit:nth-child(3) {
+  inset: 16%;
+  transform: translateZ(calc(var(--ml-size) * -0.03)) rotateX(calc((1 - var(--align)) * -58deg)) rotateY(calc((1 - var(--align)) * -34deg));
+}
+
+.ml-orbit-spin {
+  position: absolute;
+  inset: 0;
+  animation: ml-spin 90s linear infinite;
+}
+
+.ml-orbit:nth-child(2) .ml-orbit-spin {
+  animation-duration: 130s;
+  animation-direction: reverse;
+}
+
+.ml-orbit:nth-child(3) .ml-orbit-spin {
+  animation-duration: 70s;
+}
+
+.ml-orbit i {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 214, 160, calc(0.35 + var(--align) * 0.55));
+  transition: border-color 0.8s ease;
+}
+
+/* Machined inner track on every ring. */
+.ml-orbit i::after {
+  content: "";
+  position: absolute;
+  inset: 2.5%;
+  border-radius: 50%;
+  border: 1px solid rgba(220, 226, 255, calc(0.12 + var(--align) * 0.22));
+}
+
+.ml-orbit:nth-child(2) i {
+  border-color: rgba(127, 227, 245, calc(0.25 + var(--align) * 0.5));
+  border-style: dashed;
+}
+
+.ml-orbit:nth-child(3) i {
+  border-color: rgba(220, 226, 255, calc(0.25 + var(--align) * 0.5));
+}
+
+/* Bead: a small polished sphere riding each ring. */
+.ml-orbit i::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: calc(var(--ml-size) * 0.026);
+  height: calc(var(--ml-size) * 0.026);
+  margin: calc(var(--ml-size) * -0.013) 0 0 calc(var(--ml-size) * -0.013);
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff, #ffd6a0 40%, #7a5428);
+}
+
+.ml-orbit:nth-child(2) i::before {
+  top: auto;
+  bottom: 0;
+  margin: 0 0 calc(var(--ml-size) * -0.013) calc(var(--ml-size) * -0.013);
+  background: radial-gradient(circle at 35% 30%, #fff, #7fe3f5 45%, #1d5763);
+}
+
+.ml-gimbals {
+  inset: -4%;
+  width: 108%;
+  height: 108%;
+  overflow: visible;
+  transform: translateZ(calc(var(--ml-size) * 0.02)) rotateY(64deg);
+}
+
+.ml-gimbals path {
+  fill: none;
+  stroke: url(#ml-gimbal);
+  stroke-width: 2.4;
+}
+
+.ml-gimbals path.is-back {
+  stroke-width: 1;
+  opacity: 0.35;
+}
+
+.ml-gimbals circle {
+  fill: #e3e8f2;
+}
+
+.ml-progress-ring {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.ml-ring-track {
+  fill: none;
+  stroke: rgba(220, 226, 255, 0.12);
+  stroke-width: 0.8;
+}
+
+.ml-ring-progress {
+  fill: none;
+  stroke: url(#ml-gold);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--p));
+  transition: stroke-dashoffset 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.ml-nodes {
+  left: 50%;
+  top: 50%;
+}
+
+.ml-node {
+  position: absolute;
+  left: -4px;
+  top: -4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid rgba(220, 226, 255, 0.5);
+  background: #05070c;
+  transition:
+    background 0.5s ease,
+    border-color 0.5s ease;
+}
+
+.ml-node.is-active {
+  border-color: var(--ml-cyan);
+  background: rgba(127, 227, 245, 0.35);
+}
+
+.ml-node.is-done {
+  background: var(--ml-gold);
+  border-color: var(--ml-gold);
+}
+
+.ml-node.is-failed {
+  background: #ff9a7a;
+  border-color: #ff9a7a;
+}
+
+.ml-node.is-skipped {
+  opacity: 0.35;
+}
+
+/* Glass lens: thick rim, a specular streak, the core seen through it. */
+.ml-lens {
+  inset: 29%;
+  border-radius: 50%;
+  transform: translateZ(calc(var(--ml-size) * 0.07));
+  background:
+    radial-gradient(circle at 50% 50%, transparent 54%, rgba(200, 230, 255, 0.08) 66%, rgba(255, 255, 255, 0.22) 70%, rgba(127, 227, 245, 0.06) 72%, transparent 73%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.16), transparent 30%, transparent 70%, rgba(155, 139, 235, 0.12));
+  box-shadow: inset 0 0 0 1px rgba(220, 226, 255, 0.22);
+  opacity: calc(0.5 + var(--p) * 0.5);
+}
+
+.ml-lens::after {
+  content: "";
+  position: absolute;
+  left: 18%;
+  top: 12%;
+  width: 34%;
+  height: 14%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(255, 255, 255, 0.4), transparent 70%);
+  transform: rotate(-28deg);
+}
+
+/* Energy core: brightness tracks real progress. */
+.ml-core {
+  inset: 32%;
+  border-radius: 50%;
+  transform: translateZ(calc(var(--ml-size) * 0.04)) scale(calc(0.45 + var(--p) * 0.55));
+  transition: transform 1s cubic-bezier(0.2, 0.7, 0.2, 1);
+  background: radial-gradient(
+    circle,
+    rgba(255, 246, 225, calc(0.12 + var(--p) * 0.88)) 0,
+    rgba(127, 227, 245, calc(0.08 + var(--p) * 0.45)) 22%,
+    rgba(143, 127, 230, calc(var(--p) * 0.3)) 46%,
+    transparent 70%
+  );
+}
+
+.ml-core span {
+  position: absolute;
+  inset: 41%;
+  border-radius: 50%;
+  background: #fff6e1;
+  opacity: calc(0.2 + var(--p) * 0.8);
+  box-shadow: 0 0 calc(8px + var(--p) * 36px) rgba(255, 236, 200, calc(0.25 + var(--p) * 0.6));
+  animation: ml-breathe 3.6s ease-in-out infinite;
+}
+
+.mythos-loader:is(.is-ready, .is-opening) .ml-core {
+  transform: translateZ(calc(var(--ml-size) * 0.04)) scale(1.1);
+}
+
+/* ——— Quality tiers: same composition, fewer effects ——— */
+html[data-q="cinematic"] .ml-motes {
+  display: block;
+}
+
+html[data-q="cinematic"] .ml-fore {
+  filter: blur(2px);
+}
+
+html[data-q="cinematic"] .ml-shafts {
+  animation: ml-shafts 26s ease-in-out infinite alternate;
+}
+
+html[data-q="cinematic"] .ml-fog {
+  animation: ml-drift 40s ease-in-out infinite alternate;
+}
+
+html[data-q="cinematic"] .ml-ring-progress {
+  filter: drop-shadow(0 0 3px rgba(255, 214, 160, 0.6));
+}
+
+html[data-q="cinematic"] .ml-cells rect.is-on,
+html[data-q="balanced"] .ml-cells rect.is-on {
+  filter: drop-shadow(0 0 6px rgba(255, 184, 107, 0.8));
+}
+
+html:is([data-q="cinematic"], [data-q="balanced"]) .ml-shafts,
+html:is([data-q="cinematic"], [data-q="balanced"]) .ml-plaza::after {
+  mix-blend-mode: screen;
+}
+
+html:is([data-q="performance"], [data-q="fallback"]) .ml-orbit-spin,
+html:is([data-q="performance"], [data-q="fallback"]) .ml-core span {
+  animation: none;
+}
+
+html:is([data-q="performance"], [data-q="fallback"]) .ml-layer,
+html:is([data-q="performance"], [data-q="fallback"]) .ml-rig {
+  --mx: 0;
+  --my: 0;
+}
+
+html:is([data-q="performance"], [data-q="fallback"]) .ml-core span {
+  box-shadow: none;
+}
+
+@keyframes ml-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ml-breathe {
+  50% {
+    transform: scale(1.12);
+  }
+}
+
+@keyframes ml-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ml-title-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.35em);
+  }
+}
+
+@keyframes ml-mote {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0);
+  }
+  15% {
+    opacity: 0.7;
+  }
+  85% {
+    opacity: 0.5;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(14px, -90px, 0);
+  }
+}
+
+@keyframes ml-shafts {
+  to {
+    transform: translateX(2.5%);
+  }
+}
+
+@keyframes ml-drift {
+  to {
+    transform: translateX(-3%);
+  }
+}
+
+/* ——— Post-entry background sync chip ——— */
+.archive-sync {
+  position: fixed;
+  top: calc(4.4rem + env(safe-area-inset-top));
+  right: max(1rem, env(safe-area-inset-right));
+  z-index: 40;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0.45rem 0.8rem;
+  border: 1px solid rgba(220, 226, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(6, 9, 15, 0.72);
+  font-family: var(--font-mono);
+  font-size: 0.55rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: rgba(238, 241, 246, 0.62);
+  pointer-events: none;
+  animation: ml-fade-in 0.6s ease both;
+  transition: opacity 0.8s ease;
+}
+
+.archive-sync-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #7fe3f5;
+  box-shadow: 0 0 8px #7fe3f5;
+  animation: ml-pulse 1.4s ease-in-out infinite;
+}
+
+.archive-sync.is-done .archive-sync-dot {
+  background: #ffd6a0;
+  box-shadow: 0 0 8px #ffd6a0;
+  animation: none;
+}
+
+@keyframes ml-pulse {
+  50% {
+    box-shadow: 0 0 2px #7fe3f5;
+  }
+}
+
+@media (max-width: 899px) {
+  .archive-sync {
+    top: auto;
+    right: auto;
+    left: 50%;
+    bottom: max(1rem, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    white-space: nowrap;
+  }
+}
+
+/* ——— Composition per viewport class ——— */
+
+/* Wide desktop: the portal dominates the centre, the ledger stands open at the side. */
+@media (min-width: 1500px) and (min-height: 850px) {
+  .mythos-loader {
+    --ml-cx: 52%;
+    --ml-size: min(68vmin, 800px);
+  }
+
+  .ml-info {
+    width: min(24rem, 22vw);
+  }
+}
+
+/* Short desktop / laptop with little height: everything on one band, nothing stacked. */
+@media (min-width: 900px) and (max-height: 700px) and (orientation: landscape) {
+  .mythos-loader {
+    --ml-size: min(70svh, 44vw);
+    --ml-cx: 62%;
+    --ml-cy: 52%;
+  }
+
+  .ml-info {
+    top: 50%;
+    bottom: auto;
+    transform: translateY(-46%);
+    width: min(24rem, 30vw);
+  }
+
+  .ml-title {
+    font-size: clamp(1.6rem, 11cqi, 3rem);
+  }
+
+  .ml-sub {
+    font-size: 0.82rem;
+  }
+
+  .ml-rail {
+    margin-top: 1rem;
+  }
+
+  .ml-ledger {
+    max-height: calc(100svh - 6rem);
+    top: calc(50% + 1rem);
+  }
+}
+
+@media (min-width: 900px) and (max-height: 620px) and (orientation: landscape) {
+  .ml-sub,
+  .ml-current {
+    display: none;
+  }
+}
+
+/* Tablet landscape (and narrow laptops): portal to the right, words to the left. */
+@media (min-width: 900px) and (max-width: 1199px) and (min-height: 701px) and (orientation: landscape) {
+  .mythos-loader {
+    --ml-size: min(58svh, 48vw);
+    --ml-cx: 66%;
+    --ml-cy: 46%;
+  }
+
+  .ml-info {
+    width: min(22rem, 31vw);
+  }
+
+  .ml-ledger {
+    width: min(18rem, 34vw);
+  }
+}
+
+/* Portrait (tablets and phones): portal on top, chapter and controls below, ledger as a sheet. */
+@media (orientation: portrait), (max-aspect-ratio: 5/6) {
+  .mythos-loader {
+    --ml-size: min(78vw, 42svh, 560px);
+    --ml-cx: 50%;
+    --ml-cy: calc(max(3.4rem, env(safe-area-inset-top) + 3rem) + var(--ml-size) * 0.56);
+    --ml-hz: calc(var(--ml-cy) + var(--ml-size) * 0.5);
+  }
+
+  .ml-seal > span:first-child {
+    display: none;
+  }
+
+  .ml-info {
+    left: max(1.25rem, env(safe-area-inset-left));
+    right: max(1.25rem, env(safe-area-inset-right));
+    width: auto;
+    bottom: max(1.25rem, env(safe-area-inset-bottom));
+    max-width: 36rem;
+    margin-inline: auto;
+    text-align: center;
+  }
+
+  .ml-info::before {
+    inset: -2rem -1.25rem -1.25rem;
+    background: linear-gradient(180deg, transparent, rgba(4, 6, 11, 0.78) 30%);
+  }
+
+  .ml-kicker,
+  .ml-readout,
+  .ml-actions {
+    justify-content: center;
+  }
+
+  .ml-title {
+    font-size: clamp(1.9rem, 9.5cqi, 3.6rem);
+  }
+
+  .ml-sub {
+    margin-inline: auto;
+    font-size: 0.85rem;
+  }
+
+  .ml-ledger {
+    left: max(0.75rem, env(safe-area-inset-left));
+    right: max(0.75rem, env(safe-area-inset-right));
+    top: auto;
+    bottom: max(0.75rem, env(safe-area-inset-bottom));
+    width: auto;
+    max-height: 62svh;
+    transform: translateY(1rem);
+    z-index: 2;
+    background: rgba(5, 7, 12, 0.96);
+  }
+
+  .ml-ledger.is-open {
+    transform: none;
+  }
+}
+
+/* Phones in portrait: the frame's dais would crowd the words; keep it under the portal. */
+@media (orientation: portrait) and (max-width: 599px) {
+  .mythos-loader {
+    --ml-size: min(80vw, 40svh);
+  }
+
+  .ml-mast {
+    font-size: 0.55rem;
+    letter-spacing: 0.24em;
+  }
+
+  .ml-brand span {
+    display: none;
+  }
+
+  .ml-rail {
+    margin-top: 1rem;
+  }
+}
+
+@media (orientation: portrait) and (max-height: 700px) {
+  .ml-sub,
+  .ml-current {
+    display: none;
+  }
+
+  .ml-rail {
+    margin-top: 0.8rem;
+  }
+}
+
+/* Phones on their side: portal left, words right, rail compact. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .mythos-loader {
+    --ml-size: min(74svh, 40vw);
+    --ml-cx: 28%;
+    --ml-cy: 54%;
+  }
+
+  .ml-mast {
+    top: max(0.9rem, env(safe-area-inset-top));
+  }
+
+  .ml-seal > span:first-child,
+  .ml-moon {
+    display: none;
+  }
+
+  .ml-info {
+    left: 54%;
+    right: var(--ml-pad-r);
+    width: auto;
+    top: 54%;
+    bottom: auto;
+    transform: translateY(-50%);
+  }
+
+  .ml-title {
+    font-size: clamp(1.4rem, 10cqi, 2.4rem);
+  }
+
+  .ml-kicker {
+    margin-bottom: 0.5rem;
+  }
+
+  .ml-sub,
+  .ml-current {
+    display: none;
+  }
+
+  .ml-rail {
+    margin-top: 0.8rem;
+  }
+
+  .ml-readout {
+    margin-top: 0.7rem;
+  }
+
+  .ml-actions {
+    margin-top: 0.7rem;
+  }
+
+  .ml-ledger {
+    top: max(0.75rem, env(safe-area-inset-top));
+    bottom: max(0.75rem, env(safe-area-inset-bottom));
+    right: var(--ml-pad-r);
+    width: min(20rem, 44vw);
+    max-height: none;
+    transform: translateX(0.75rem);
+    z-index: 2;
+    background: rgba(5, 7, 12, 0.96);
+  }
+
+  .ml-ledger.is-open {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ml-dial svg,
+  .ml-orbit-spin,
+  .ml-core span,
+  .ml-motes i,
+  .ml-shafts,
+  .ml-fog,
+  .ml-title,
+  .ml-skip,
+  .archive-sync-dot {
+    animation: none !important;
+  }
+
+  .ml-motes {
+    display: none !important;
+  }
+
+  .ml-orbit,
+  .ml-core,
+  .ml-ring-progress,
+  .ml-layer,
+  .ml-far-lit,
+  .ml-shafts {
+    transition-duration: 0.01s;
+  }
+}

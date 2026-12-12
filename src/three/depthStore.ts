@@ -1,24 +1,15 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { clearGpuFailures, getQuality, probeCaps, subscribeQuality } from "./quality";
 
 const STORAGE_KEY = "mythos-depth";
 
-let supported: boolean | null = null;
 let preference: boolean | null = null;
 const listeners = new Set<() => void>();
 
 function webglSupported(): boolean {
-  if (supported !== null) return supported;
-  try {
-    const canvas = document.createElement("canvas");
-    const gl = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
-    supported = !!gl;
-    gl?.getExtension("WEBGL_lose_context")?.loseContext();
-  } catch {
-    supported = false;
-  }
-  return supported;
+  return probeCaps().webgl > 0;
 }
 
 function readPreference(): boolean {
@@ -36,13 +27,23 @@ function readPreference(): boolean {
   return preference;
 }
 
+/** Depth renders when WebGL exists, the visitor wants it, and quality has not fallen back to 2D. */
 function getSnapshot(): boolean {
-  return webglSupported() && readPreference();
+  return webglSupported() && readPreference() && getQuality().tier !== "fallback";
+}
+
+/** Non-hook read for boot code (client only). */
+export function isDepthEnabled(): boolean {
+  return getSnapshot();
 }
 
 function subscribe(cb: () => void) {
   listeners.add(cb);
-  return () => listeners.delete(cb);
+  const off = subscribeQuality(cb);
+  return () => {
+    listeners.delete(cb);
+    off();
+  };
 }
 
 /** Whether the dimensional (WebGL) layer should render. Server render: always false. */
@@ -61,5 +62,6 @@ export function setDepthEnabled(on: boolean) {
   } catch {
     /* private mode — preference stays in memory */
   }
+  if (on) clearGpuFailures();
   listeners.forEach((l) => l());
 }

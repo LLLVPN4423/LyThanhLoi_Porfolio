@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { useDepthEnabled } from "@/three/depthStore";
 import type { SceneFactory, StageCtx } from "@/three/types";
+import { boot } from "@/lib/boot";
 
 type Props<S> = {
   /** Dynamic import of the scene module — keeps `three` out of the initial bundle. */
@@ -17,6 +18,8 @@ type Props<S> = {
   /** Anchored DOM controls (`data-anchor="i"`) that ride on projected 3D positions. */
   children?: ReactNode;
   draggable?: boolean;
+  /** Realm key reported to the boot ledger (which realm's scene is building/compiling/live). */
+  bootKey?: string;
 };
 
 type ViewHandle = { invalidate(): void; scrolled(): void; remove(): void };
@@ -29,6 +32,7 @@ export function DimensionStage<S>({
   fallback,
   children,
   draggable = false,
+  bootKey,
 }: Props<S>) {
   const enabled = useDepthEnabled();
   const reduced = usePrefersReducedMotion();
@@ -91,6 +95,8 @@ export function DimensionStage<S>({
         el.style.setProperty("--ay", `${a.y.toFixed(1)}px`);
         if (a.r !== undefined) el.style.setProperty("--ar", `${a.r.toFixed(1)}px`);
         el.dataset.depthHidden = a.visible ? "0" : "1";
+        // Lets anchored labels open towards the stage centre instead of off its edge.
+        el.dataset.side = a.x > ctx.width * 0.62 ? "left" : "right";
       }
     };
 
@@ -164,9 +170,13 @@ export function DimensionStage<S>({
             if (on) collect();
             setLive(on);
           },
+          onStage: bootKey ? (ev) => boot.stage(bootKey, ev) : undefined,
         });
       })
-      .catch((err) => console.warn("[mythos-depth] dimensional layer unavailable", err));
+      .catch((err) => {
+        if (bootKey) boot.stage(bootKey, "failed");
+        console.warn("[mythos-depth] dimensional layer unavailable", err);
+      });
 
     return () => {
       cancelled = true;
@@ -184,16 +194,18 @@ export function DimensionStage<S>({
         el.style.removeProperty("--ay");
         el.style.removeProperty("--ar");
         delete el.dataset.depthHidden;
+        delete el.dataset.side;
       }
       setLive(false);
     };
     // `reduced` is applied live via ctxRef; re-registering would rebuild the scene.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, draggable]);
+  }, [enabled, draggable, bootKey]);
 
   return (
     <div
       ref={rootRef}
+      data-boot-key={bootKey}
       className={`dim-stage ${live ? "is-live" : ""} ${draggable ? "is-draggable" : ""} ${className}`}
     >
       <span className="sr-only">{label}</span>

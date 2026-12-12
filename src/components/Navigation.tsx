@@ -4,22 +4,56 @@ import Link from "next/link";
 import { profile } from "@/data/profile";
 import { useEffect, useState } from "react";
 import { setDepthEnabled, useDepthEnabled, useDepthSupported } from "@/three/depthStore";
+import { setQualityPref, useQuality, type QualityPref, type QualityTier } from "@/three/quality";
+
+const TIER_LABEL: Record<QualityTier, string> = {
+  cinematic: "Cinematic",
+  balanced: "Balanced",
+  performance: "Performance",
+  fallback: "2D",
+};
 
 function DepthToggle() {
   const supported = useDepthSupported();
   const on = useDepthEnabled();
+  const q = useQuality();
   if (!supported) return null;
+  const forced = !on && q.tier === "fallback";
   return (
     <button
       type="button"
       className="nav-depth"
       aria-pressed={on}
-      title={on ? "Switch to flat (2D) rendering" : "Switch on the dimensional (3D) layer"}
+      title={
+        forced
+          ? `2D fallback (${q.reason || "GPU unavailable"}) — select to try the dimensional layer again`
+          : on
+            ? "Switch to flat (2D) rendering"
+            : "Switch on the dimensional (3D) layer"
+      }
       onClick={() => setDepthEnabled(!on)}
     >
       <span aria-hidden className="nav-depth-dot" />
       {on ? "Depth" : "Flat"}
     </button>
+  );
+}
+
+/** Auto follows the device and its measured frame cost; a manual choice is kept across visits. */
+function QualitySelect({ className = "" }: { className?: string }) {
+  const on = useDepthEnabled();
+  const q = useQuality();
+  if (!on) return null;
+  return (
+    <label className={`nav-quality ${className}`} title={q.reason ? `Now ${TIER_LABEL[q.tier]} — ${q.reason}` : `Now ${TIER_LABEL[q.tier]}`}>
+      <span className="sr-only">Rendering quality</span>
+      <select value={q.forced ? "auto" : q.pref} onChange={(e) => setQualityPref(e.target.value as QualityPref)}>
+        <option value="auto">{q.forced ? "URL" : "Auto"} · {TIER_LABEL[q.tier]}</option>
+        <option value="high">High</option>
+        <option value="balanced">Balanced</option>
+        <option value="performance">Performance</option>
+      </select>
+    </label>
   );
 }
 
@@ -44,19 +78,39 @@ export function Navigation() {
 
     if (sections.length === 0) return;
 
-    const onScroll = () => {
+    let frame = 0;
+    let tops: number[] = [];
+    const measure = () => {
+      tops = sections.map((s) => s.getBoundingClientRect().top + window.scrollY);
+    };
+    const update = () => {
+      frame = 0;
       const y = window.scrollY + 120;
       let current = "#hero";
-      for (const section of sections) {
-        if (section.offsetTop <= y) current = `#${section.id}`;
-      }
+      sections.forEach((section, i) => {
+        if (tops[i] <= y) current = `#${section.id}`;
+      });
       setActive(current);
       setElevated(window.scrollY > 12);
     };
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+    // Section offsets only move when layout does; re-measure on resize instead of per scroll.
+    const ro = new ResizeObserver(() => {
+      measure();
+      onScroll();
+    });
+    ro.observe(document.body);
 
-    onScroll();
+    measure();
+    update();
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      ro.disconnect();
+      if (frame) window.cancelAnimationFrame(frame);
+    };
   }, []);
 
   return (
@@ -94,6 +148,7 @@ export function Navigation() {
             3D Realm
           </a>
           <DepthToggle />
+          <QualitySelect />
         </nav>
 
         <div className="flex items-center gap-2 xl:hidden">
@@ -137,6 +192,7 @@ export function Navigation() {
               </li>
             ))}
           </ul>
+          <QualitySelect className="mt-2" />
         </nav>
       ) : null}
     </header>

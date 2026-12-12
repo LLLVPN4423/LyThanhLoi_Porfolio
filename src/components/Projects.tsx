@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { projects, type Project } from "@/data/projects";
 import { projectThemes } from "@/data/projectThemes";
 import type { VaultState } from "@/three/scenes/vault";
@@ -23,11 +23,21 @@ const archive = projects.filter((p) => vaultOf(p) === "archive");
 const lab = projects.filter((p) => vaultOf(p) === "lab");
 
 const vaultItems = featured.map((p) => ({
+  id: p.id,
   name: p.name,
   glyph: p.glyph,
   accent: p.accent,
   tech: p.technologies,
 }));
+
+const ACCENT_HEX: Record<Project["accent"], string> = {
+  cyan: "#65ddf2",
+  violet: "#9b8beb",
+  amber: "#e0b25a",
+  emerald: "#5fd3a0",
+};
+
+const pad = (n: number) => String(n).padStart(2, "0");
 
 function linkCount(p: Project) {
   return (p.repositoryUrl ? 1 : 0) + (p.sourceRepos?.length ?? 0) + (p.liveDemos?.length ?? (p.demoUrl ? 1 : 0));
@@ -66,17 +76,40 @@ export function Projects() {
 
   return (
     <MythosEnvironment realm="vault" id="projects">
-      <div className="vt">
-        <header className="vt-head text-on-scene">
+      <div className="vt" style={{ "--accent": ACCENT_HEX[onPlinth.accent] } as CSSProperties}>
+        <p className="vt-backword" aria-hidden>
+          VAULT
+        </p>
+
+        <header className="vt-head">
           <Reveal>
-            <p className="compose-kicker">03 · Celestial Library</p>
-            <h2 className="vt-title">Artifact Vault</h2>
+            <p className="vt-no">03</p>
           </Reveal>
-          <Reveal delayMs={80}>
+          <Reveal delayMs={60}>
+            <h2 className="vt-title">
+              <span>Artifact</span>
+              <span>Vault</span>
+            </h2>
+            <p className="vt-sub">Celestial Library — exhibition of works</p>
+          </Reveal>
+          <Reveal delayMs={120} className="vt-stats">
+            <dl>
+              <div>
+                <dt>Featured</dt>
+                <dd>{pad(featured.length)}</dd>
+              </div>
+              <div>
+                <dt>Archive</dt>
+                <dd>{pad(archive.length)}</dd>
+              </div>
+              <div>
+                <dt>Lab</dt>
+                <dd>{pad(lab.length)}</dd>
+              </div>
+            </dl>
             <p className="vt-lede">
-              {featured.length} featured artifacts on the exhibition plinth, {archive.length} archived
-              works and {lab.length} lab experiments. Every record opens real source and live links
-              where they exist.
+              Every record opens real source and live links where they exist. Each featured work stands as its
+              own object.
             </p>
           </Reveal>
         </header>
@@ -110,6 +143,7 @@ export function Projects() {
           <div className="vt-exhibit">
             <div className="vt-plinth">
               <DimensionStage<VaultState>
+                bootKey="vault"
                 className="vt-stage"
                 load={loadVault}
                 state={state}
@@ -132,38 +166,55 @@ export function Projects() {
                   <span>Open record</span>
                 </button>
               </DimensionStage>
-              <div className="vt-plaque">
-                <span>
-                  Artifact {String(plinthFocus + 1).padStart(2, "0")} / {String(featured.length).padStart(2, "0")}
+              <div className="vt-plaque" aria-live="polite">
+                <span className="vt-plaque-no">
+                  No.{pad(plinthFocus + 1)} / {pad(featured.length)}
                 </span>
-                <strong>{onPlinth.name}</strong>
-                <span>{projectThemes[onPlinth.id]?.label}</span>
+                <strong className="vt-chrome" key={onPlinth.id}>
+                  {onPlinth.name}
+                </strong>
+                <span className="vt-plaque-theme">{projectThemes[onPlinth.id]?.label}</span>
+                <ul className="vt-tags" aria-label="Technologies">
+                  {onPlinth.technologies.slice(0, 5).map((t) => (
+                    <li key={t}>{t}</li>
+                  ))}
+                </ul>
               </div>
-              <p className="dim-hint vt-hint">Point at a label to place it on the plinth · drag to turn · select the artifact to open</p>
+              <p className="vt-hint">Point at a row to place it on the plinth · drag to turn · select the object to open</p>
             </div>
 
             <div className="vt-side">
               {active && activeFeatured >= 0 ? (
-                <ProjectDetailView project={active} onBack={clear} />
+                <div className="vt-dossier">
+                  <ProjectDetailView project={active} onBack={clear} />
+                </div>
               ) : (
-                <ol className="vt-labels">
+                <ol className="vt-index">
+                  <li className="vt-index-head" aria-hidden>
+                    <span>No.</span>
+                    <span>Work</span>
+                    <span>Links</span>
+                  </li>
                   {featured.map((p, i) => (
                     <li key={p.id}>
                       <button
                         type="button"
                         className={i === plinthFocus ? "is-on" : ""}
+                        style={{ "--row": ACCENT_HEX[p.accent] } as CSSProperties}
                         onMouseEnter={() => setFocus(i)}
                         onFocus={() => setFocus(i)}
                         onClick={() => setActiveId(p.id)}
                       >
-                        <span className="vt-no">{String(i + 1).padStart(2, "0")}</span>
-                        <span className="vt-name">
-                          <span aria-hidden>{p.glyph}</span> {p.name}
+                        <span className="vt-row-no">{pad(i + 1)}</span>
+                        <span className="vt-row-main">
+                          <span className="vt-row-name">
+                            <span aria-hidden>{p.glyph}</span> {p.name}
+                          </span>
+                          <span className="vt-row-blurb">{p.purpose || p.shortDescription}</span>
+                          <span className="vt-row-meta">{p.technologies.slice(0, 3).join(" / ")}</span>
                         </span>
-                        <span className="vt-blurb">{p.purpose || p.shortDescription}</span>
-                        <span className="vt-meta">
-                          {p.technologies.slice(0, 3).join(" · ")}
-                          <em>{linkCount(p) ? `${linkCount(p)} link${linkCount(p) > 1 ? "s" : ""}` : p.status ?? "record"}</em>
+                        <span className="vt-row-links">
+                          {linkCount(p) ? `${linkCount(p)}↗` : p.status ?? "rec"}
                         </span>
                       </button>
                     </li>
@@ -175,30 +226,36 @@ export function Projects() {
         ) : null}
 
         {catalogDetail ? (
-          <div className="vt-catalog-detail">
+          <div className="vt-catalog-detail vt-dossier">
             <ProjectDetailView project={catalogDetail} onBack={clear} />
           </div>
         ) : (
           <div className="vt-catalogs">
             {showA ? (
               <section className="vt-catalog">
-                <p className="dim-hint">Archive catalog</p>
-                {archive.map((p) => (
+                <p className="vt-catalog-k">
+                  <span>A</span> Archive catalog
+                </p>
+                {archive.map((p, i) => (
                   <button key={p.id} type="button" onClick={() => setActiveId(p.id)}>
-                    <span>
+                    <span className="vt-cat-no">A{pad(i + 1)}</span>
+                    <span className="vt-cat-name">
                       {p.glyph} {p.name}
                     </span>
-                    <span className="meta">{p.technologies.slice(0, 3).join(" · ")}</span>
+                    <span className="meta">{p.technologies.slice(0, 3).join(" / ")}</span>
                   </button>
                 ))}
               </section>
             ) : null}
             {showL ? (
               <section className="vt-catalog is-lab">
-                <p className="dim-hint">Experimental lab</p>
-                {lab.map((p) => (
+                <p className="vt-catalog-k">
+                  <span>L</span> Experimental lab
+                </p>
+                {lab.map((p, i) => (
                   <button key={p.id} type="button" onClick={() => setActiveId(p.id)}>
-                    <span>
+                    <span className="vt-cat-no">L{pad(i + 1)}</span>
+                    <span className="vt-cat-name">
                       {p.glyph} {p.name}
                     </span>
                     <span className="meta">{p.status ?? "lab"}</span>

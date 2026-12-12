@@ -65,7 +65,8 @@ const createNexus: SceneFactory<NexusState> = async (env, ctx, initial) => {
   const n2 = noise2(29);
 
   const scene = new THREE.Scene();
-  scene.environment = env.tier === "low" ? lib.room() : await lib.sky();
+  // The HDRI is the one network asset in the scene; lose it and the procedural room still lights the island.
+  scene.environment = env.tier === "low" ? lib.room() : await lib.sky().catch(() => lib.room());
   scene.environmentIntensity = env.tier === "low" ? 0.5 : 0.45;
   const camera = new THREE.PerspectiveCamera(FOV, ctx.aspect, 0.1, 80);
 
